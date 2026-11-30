@@ -51,7 +51,9 @@ class PmKlimaAdapter(Adapter):
             raise st.json_fehler(web.HTTPConflict, f"{room.climate} ist derzeit nicht verfügbar.", "nicht_verfuegbar")
         befehl = st.pruefe_befehl(body, cl.get("attributes") or {})
         st.pruefe_modus(befehl, cl.get("state"))
-        await self.client.call_service(befehl["domain"], befehl["service"], {"entity_id": room.climate, **befehl["daten"]})
+        await self.client.call_service(
+            befehl["domain"], befehl["service"], {"entity_id": befehl.get("ziel") or room.climate, **befehl["daten"]}
+        )
         return befehl
 
     # ------------------------------------------------------------- Integration / Fähigkeiten

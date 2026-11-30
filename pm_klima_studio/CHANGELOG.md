@@ -1,5 +1,14 @@
 # Changelog
 
+Ab 2026.11.1 folgen die Versionen dem Kalenderschema `JJJJ.MM.N` wie PM Klima.
+
+## 2026.11.1 – 2026-11-30
+
+- Steuerung: Neuer Block „Lüften“ je Raum (benötigt PM Klima ab 2026.11.1). „Lüften (15 min)“ pausiert die Heizung von Hand; während des Lüftens „Lüften beenden“ und bei automatisch erkanntem Lüften zusätzlich „Kein Lüften (Fehlalarm)“. Die Statuszeile zeigt „Lüften erkannt · Heizung pausiert bis …“.
+- Steuerung: Im Ofenraum neuer Block „Holzofen“ mit „Ofen brennt“ und „Ofen ist aus“ (schaltet `switch.pm_ofen`). Ein vermuteter Ofen wird hervorgehoben. Nachbarräume zeigen „Ofen an · Heizung abgesenkt“.
+- API `/api/steuerung/{raum}`: neue Aktionen `lueften` (optional `dauer` 5 bis 120 Minuten), `lueften_beenden` (optional `fehlalarm`) und `ofen` (`an`). Mit älteren PM-Klima-Versionen antwortet die API mit 409 `version`. Im Modus `generisch` gibt es diese Aktionen nicht.
+- Raumzustand enthält zusätzlich `lueften_bis`, `lueften_quelle`, `lueftungserkennung`, `ofen_rolle` und `ofen`.
+
 ## 1.2.2 – 2026-10-07
 
 - Neue Option `panel_schluessel`: Mit demselben Schlüssel in PM Panel Studio (`klima_studio_schluessel`) zeigt das Wandpanel Klima Studio als eigene Seite. Zugelassen sind dann zusätzlich Anfragen aus dem internen App-Netz (172.30.32.0/23) mit diesem Schlüssel in der Kopfzeile `X-PM-Panel-Schluessel`; ohne Option bleibt Klima Studio wie bisher nur über Ingress erreichbar.

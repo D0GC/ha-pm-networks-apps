@@ -453,7 +453,10 @@
     if (r.boost_bis) z.push(`Boost bis ${fmtZeit(r.boost_bis)}`);
     if (r.overlay_bis === "dauerhaft") z.push("Abweichung vom Plan: dauerhaft");
     else if (r.overlay_bis) z.push(`Abweichung vom Plan bis ${fmtZeit(r.overlay_bis)}`);
-    if (r.fenster_offen) z.push("Fenster offen");
+    if (r.lueften_bis) z.push(`${r.lueften_quelle === "erkannt" ? "Lüften erkannt" : "Lüften"} · Heizung pausiert bis ${fmtZeit(r.lueften_bis)}`);
+    else if (r.fenster_offen) z.push("Fenster offen");
+    if (r.ofen && r.ofen.aktiv) z.push(r.ofen_rolle === "ofenraum" ? "Ofen an" : "Ofen an · Heizung abgesenkt");
+    else if (r.ofen && r.ofen.verdacht && r.ofen_rolle === "ofenraum") z.push("Ofen vermutet");
     return z;
   }
 
@@ -486,7 +489,31 @@
       ${teil}
       <div class="ctl-block ${c.fokus === "boost" || c.fokus === "zurueck" ? "hl" : ""}"><div class="lbl">Boost auf ${grad(r.max_temp)}</div>
         <div class="ctl-row wrap">${BOOST.map(b => `<button class="btn" data-a="boost" data-d="${b}">${b} min</button>`).join("")}
-        ${r.overlay_bis || r.boost_bis ? `<span class="grow"></span><button class="btn ${c.fokus === "zurueck" ? "vorschlag" : "ghost"}" data-a="zurueck">Zurück zum Plan</button>` : ""}</div></div>`;
+        ${r.overlay_bis || r.boost_bis ? `<span class="grow"></span><button class="btn ${c.fokus === "zurueck" ? "vorschlag" : "ghost"}" data-a="zurueck">Zurück zum Plan</button>` : ""}</div></div>
+      ${lueftenOfenHtml(r)}`;
+  }
+
+  // PM Klima ab 2026.11.1: Lüften (jeder Raum) und Holzofen (nur Ofenraum)
+  function lueftenOfenHtml(r) {
+    let h = "";
+    if (r.lueftungserkennung != null) {
+      const knoepfe = r.lueften_bis
+        ? `<button class="btn" data-a="lueften_beenden">Lüften beenden</button>${r.lueften_quelle === "erkannt" ? `<button class="btn ghost" data-a="lueften_beenden" data-f="1">Kein Lüften (Fehlalarm)</button>` : ""}`
+        : `<button class="btn" data-a="lueften">Lüften (15 min)</button>`;
+      const hinweis = r.lueften_bis ? "" : `<div class="small muted">${r.lueftungserkennung ? "Klima Studio erkennt das Lüften am Temperaturabfall. Die Taste pausiert die Heizung zusätzlich von Hand." : "Pausiert die Heizung, solange Sie lüften."}</div>`;
+      h += `<div class="ctl-block"><div class="lbl">Lüften</div><div class="ctl-row wrap">${knoepfe}</div>${hinweis}</div>`;
+    }
+    if (r.ofen_rolle === "ofenraum" && r.ofen) {
+      const o = r.ofen;
+      const info = o.aktiv
+        ? `Brennt seit ${fmtZeit(o.seit)}${o.quelle === "fuehler" ? " (Ofenfühler)" : ""}. Die Heizung hält hier die Grundlast.`
+        : o.verdacht ? "Der Raum wird ungeheizt deutlich wärmer. Brennt der Ofen?" : "Melden Sie den Ofen an, damit die Heizung zurückgeht.";
+      const fuehler = o.fuehler_temperatur != null ? ` · Ofenfühler ${grad(o.fuehler_temperatur)}` : "";
+      h += `<div class="ctl-block ${o.verdacht && !o.aktiv ? "hl" : ""}"><div class="lbl">Holzofen</div>
+        <div class="ctl-row wrap">${o.aktiv ? `<button class="btn" data-a="ofen" data-an="0">Ofen ist aus</button>` : `<button class="btn ${o.verdacht ? "vorschlag" : ""}" data-a="ofen" data-an="1">Ofen brennt</button>`}</div>
+        <div class="small muted">${esc(info)}${fuehler}</div></div>`;
+    }
+    return h;
   }
 
   function sollGen(r) {
@@ -615,6 +642,14 @@
         senden(slug, body, `${grad(c.temp)} ${bis} gesetzt.`);
       } else if (a === "temperatur") senden(slug, { aktion: "temperatur", temperatur: c.hand }, `Handwert ${grad(c.hand)} gesetzt.`);
       else if (a === "boost") senden(slug, { aktion: "boost", dauer: Number(b.dataset.d) }, `Boost für ${b.dataset.d} min gestartet.`);
+      else if (a === "lueften") senden(slug, { aktion: "lueften" }, "Lüften gemeldet. Die Heizung pausiert 15 Minuten.");
+      else if (a === "lueften_beenden") {
+        const f = b.dataset.f === "1";
+        senden(slug, { aktion: "lueften_beenden", fehlalarm: f }, f ? "Vermerkt. Die Erkennung wird in diesem Raum etwas zurückhaltender." : "Lüften beendet.");
+      } else if (a === "ofen") {
+        const an = b.dataset.an === "1";
+        senden(slug, { aktion: "ofen", an }, an ? "Ofen gemeldet. Die Heizung geht zurück." : "Ofen ausgetragen. Die Heizung folgt wieder dem Plan.");
+      }
       else if (a === "zurueck") senden(slug, { aktion: "zurueck" }, gen() && r.modus !== "plan" ? "Boost beendet." : "Der Raum folgt wieder dem Plan.");
     }));
   }

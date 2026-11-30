@@ -516,6 +516,7 @@ class FakeHA:
             )
             if cl["temperature"] is not None:
                 attrs["temperature"] = cl["temperature"]
+            attrs.update(cl.get("attrs_extra") or {})  # z. B. lueften_bis, ofen_rolle (PM Klima 2026.11.1)
             add(f"climate.pm_{slug}", cl["state"], attrs)
             hum, _ = self.sim.last(cfg["feuchte"])
             add(
@@ -739,7 +740,7 @@ class FakeHA:
     def _apply_service(self, domain: str, service: str, data: dict[str, Any]) -> None:
         """Wirkung der Dienste auf den Zustand (vereinfacht wie pm_heizung)."""
         eid = data.get("entity_id")
-        if domain == "input_boolean" and service in ("turn_on", "turn_off") and eid in self.extra:
+        if domain in ("input_boolean", "switch") and service in ("turn_on", "turn_off") and eid in self.extra:
             state, attrs = self.extra[eid]
             if state == "unavailable":  # wie HA: Dienstaufruf ohne Wirkung
                 return
@@ -769,6 +770,14 @@ class FakeHA:
             cl.update(boost_bis=(now + timedelta(minutes=data["dauer"])).isoformat(), temperature=25, grund="boost")
         elif domain == "pm_heizung" and service == "clear_overlay":
             cl.update(overlay_bis=None, boost_bis=None, temperature=None, grund="zeitplan", anzeige="Zeitplan")
+        elif domain == "pm_heizung" and service == "lueften":
+            bis = now + timedelta(minutes=data.get("dauer", 15))
+            extra = cl.setdefault("attrs_extra", {})
+            extra.update(lueften_bis=bis.isoformat(), lueften_quelle="manuell")
+            cl.update(grund="lueften")
+        elif domain == "pm_heizung" and service == "lueften_beenden":
+            cl.setdefault("attrs_extra", {}).update(lueften_bis=None, lueften_quelle=None)
+            cl.update(grund="zeitplan")
 
     async def modify(self, request: web.Request) -> web.Response:
         """Testhilfe: Fremdänderung simulieren."""
