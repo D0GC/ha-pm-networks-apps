@@ -32,6 +32,11 @@ vorbelegt waren, bleiben leer und werden aus der eigenen Installation erkannt.
 - Dokumentation und Übersetzungen: Optionstabelle und Beispiele ohne Entitäten einer bestimmten Wohnung,
   Beschreibungen „Leer = automatisch erkannt“.
 
+- **Lizenz.** PM Klima Studio ist ab dieser Version proprietäre Software von PM Networks (alle Rechte vorbehalten,
+  siehe `LICENSE`), wie PM Panel Studio. Die Installation über den App-Store von Home Assistant zur eigenen, privaten
+  Nutzung bleibt vorgesehen. Versionen bis 2026.12.1 erschienen unter der MIT-Lizenz; für sie gilt diese weiter.
+  Dazu `AGENTS.md` mit den Regeln für KI-Assistenten.
+
 ### Hinweise zum Update
 
 - Gespeicherte Optionen bleiben erhalten; eingetragene Entitäten gelten unverändert weiter. Wo bisher nur die

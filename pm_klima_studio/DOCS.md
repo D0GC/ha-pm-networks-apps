@@ -642,4 +642,4 @@ im Modus Hand.
 
 ## Lizenz
 
-MIT. © 2026 PM Networks. Die Schrift Montserrat steht unter der SIL Open Font License 1.1.
+Proprietär, alle Rechte vorbehalten, siehe `LICENSE` im Repository. © 2026 PM Networks. Die Installation über den App-Store von Home Assistant zur eigenen, privaten Nutzung ist vorgesehen. Versionen bis 2026.12.1 erschienen unter der MIT-Lizenz und bleiben es. Die Schrift Montserrat steht unter der SIL Open Font License 1.1.

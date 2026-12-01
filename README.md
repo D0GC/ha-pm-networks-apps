@@ -7,7 +7,7 @@
   <a href="pm_klima_studio/CHANGELOG.md"><img src="https://img.shields.io/badge/Version-1.2.1-784295?style=flat-square" alt="Version 1.2.1"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-%E2%89%A5%202026.9-443171?style=flat-square&logo=homeassistant&logoColor=white" alt="Home Assistant ab 2026.9">
   <img src="https://img.shields.io/badge/Architektur-aarch64%20%7C%20amd64-262252?style=flat-square" alt="Architekturen aarch64 und amd64">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-191537?style=flat-square" alt="Lizenz MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-propriet%C3%A4r-191537?style=flat-square" alt="Lizenz proprietär"></a>
 </p>
 
 <p align="center">
@@ -126,6 +126,6 @@ ausschließen.
 
 ## Lizenz
 
-MIT, siehe [LICENSE](LICENSE). Die Schrift Montserrat steht unter der SIL Open Font License 1.1.
+Proprietär, alle Rechte vorbehalten, siehe [LICENSE](LICENSE). © 2026 PM Networks. Die Installation über den App-Store von Home Assistant zur eigenen, privaten Nutzung ist vorgesehen. Versionen bis 2026.12.1 erschienen unter der MIT-Lizenz und bleiben es. Die Schrift Montserrat steht unter der SIL Open Font License 1.1.
 
 <p align="center"><a href="https://pm-networks.com"><b>pm-networks.com</b></a> · <sub>© 2026 PM Networks</sub></p>
