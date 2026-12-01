@@ -13,6 +13,7 @@ import asyncio
 import contextlib
 import logging
 import os
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
@@ -61,6 +62,9 @@ class HAClient:
         self._next_id = 1
         self._connect_lock = asyncio.Lock()
         self.ha_version: str | None = None
+        # Rückruf nach jedem Abruf der Zustände (Erkennung der Optionen, siehe Options.erkennen)
+        self.nach_states: Callable[[list[dict[str, Any]]], None] | None = None
+        self._erkannt = False
 
     # ------------------------------------------------------------- REST
 
@@ -90,7 +94,24 @@ class HAClient:
             raise HAError(f"{method} {path}: Zeitüberschreitung") from err
 
     async def get_states(self) -> list[dict[str, Any]]:
-        return await self.rest("GET", "states")
+        states = await self.rest("GET", "states")
+        # Optionen ohne Eintrag aus den Zuständen ergänzen (Options.erkennen), bei jedem Abruf
+        if self.nach_states is not None and isinstance(states, list):
+            try:
+                self.nach_states(states)
+                self._erkannt = True
+            except Exception:  # Erkennung darf den Abruf nie verhindern
+                _LOGGER.exception("Erkennung der Optionen fehlgeschlagen")
+        return states
+
+    async def erkennung_sicherstellen(self) -> None:
+        """Zustände einmal abrufen, falls die Erkennung der Optionen noch nie lief (z. B. direkt nach dem Start)."""
+        if self.nach_states is None or self._erkannt:
+            return
+        try:
+            await self.get_states()
+        except HAError as err:
+            _LOGGER.info("Erkennung der Optionen verschoben: %s", err)
 
     async def get_config(self) -> dict[str, Any]:
         return await self.rest("GET", "config")

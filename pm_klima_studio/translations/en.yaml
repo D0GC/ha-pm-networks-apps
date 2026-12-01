@@ -40,21 +40,21 @@ configuration:
     description: Prefix of the schedule helpers (default schedule.heizplan_).
   empfehlung:
     name: Recommendation sensor
-    description: Default sensor.pm_klima_empfehlung.
+    description: Empty = detected automatically.
   aussentemperatur:
     name: Outdoor temperature
-    description: Default sensor.aussentemperatur.
+    description: Empty = detected automatically.
   aussenfeuchte:
     name: Outdoor humidity
-    description: Default sensor.aussenluftfeuchte.
+    description: Empty = detected automatically.
   heizperiode_entitaet:
     name: Heating season switch
     description: >-
-      Switch the app sets for heating season (on) and summer (off). It must be configured as release entity in the PM Klima integration. Default input_boolean.pm_heizperiode. Optional in operating mode generisch: if the entity exists, Klima Studio only mirrors the heating season to it (e.g. for your own automations).
+      Switch the app sets for heating season (on) and summer (off). It must be configured as release entity in the PM Klima integration. Empty = detected automatically. Optional in operating mode generisch: if the entity exists, Klima Studio only mirrors the heating season to it (e.g. for your own automations).
   coach_ki_entitaet:
     name: AI service for the climate coach
     description: >-
-      ai_task entity used for on-demand AI analysis. Default ai_task.claude_ai_task.
+      ai_task entity used for on-demand AI analysis. Empty = detected automatically.
   coach_anwesenheit:
     name: Presence in the situation report
     description: >-
@@ -62,7 +62,11 @@ configuration:
   wetter_entitaet:
     name: Weather forecast
     description: >-
-      weather entity used for the forecast in the climate coach. Default weather.dwd_zuhause.
+      weather entity used for the forecast in the climate coach. Empty = detected automatically.
+  anrede:
+    name: Form of address
+    description: >-
+      Optional form of address in the weekly report, e.g. "Sir". Empty = none.
   panel_schluessel:
     name: Key for PM Panel Studio
     description: >-

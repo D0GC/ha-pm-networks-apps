@@ -123,17 +123,22 @@ Der Hinweis lässt sich bis zum nächsten Neuladen ausblenden.
 | `raeume_override` | leer | beide | Abweichende Zuordnung je Raum, siehe [Räume](#räume). |
 | `praefix_klima` | `climate.pm_` | PM Networks | Präfix der Thermostate für die Raumerkennung. |
 | `praefix_heizplan` | `schedule.heizplan_` | beide | Präfix der Heizplan-Helfer. |
-| `empfehlung` | `sensor.pm_klima_empfehlung` | PM Networks | Empfehlungssensor der Integration. |
-| `aussentemperatur` | `sensor.aussentemperatur` | beide | Außentemperatur, auch Grundlage der Heizperiode. |
-| `aussenfeuchte` | `sensor.aussenluftfeuchte` | beide | Außenluftfeuchte. |
-| `heizperiode_entitaet` | `input_boolean.pm_heizperiode` | beide | PM Networks: Freigabe-Entität (an = Heizperiode, aus = Sommer). Generisch: optionaler Spiegel. Zulässig: `input_boolean.*`, `binary_sensor.*`, `schedule.*`. |
-| `coach_ki_entitaet` | `ai_task.claude_ai_task` | beide | KI-Aufgabe für die Analyse im Klima-Coach. Zulässig: `ai_task.*`. |
+| `empfehlung` | leer (erkannt) | PM Networks | Empfehlungssensor der Integration. Leer: der Sensor von PM Klima mit dem Attribut `beratung_aktiv`. |
+| `aussentemperatur` | leer (erkannt) | beide | Außentemperatur, auch Grundlage der Heizperiode. Leer: ein Temperatursensor mit „außen“ oder „outdoor“ im Namen. |
+| `aussenfeuchte` | leer (erkannt) | beide | Außenluftfeuchte. Leer: ein Feuchtesensor mit „außen“ oder „outdoor“ im Namen. |
+| `heizperiode_entitaet` | leer (erkannt) | beide | PM Networks: Freigabe-Entität (an = Heizperiode, aus = Sommer). Generisch: optionaler Spiegel. Zulässig: `input_boolean.*`, `binary_sensor.*`, `schedule.*`. Leer: ein Helfer mit „Heizperiode“ im Namen; ohne einen solchen legt „Einrichten“ `input_boolean.pm_heizperiode` an. |
+| `coach_ki_entitaet` | leer (erkannt) | beide | KI-Aufgabe für die Analyse im Klima-Coach. Zulässig: `ai_task.*`. Leer: die erste vorhandene KI-Aufgabe; ohne eine bleibt die KI-Analyse aus. |
 | `coach_anwesenheit` | `true` | beide | Personen und Anwesenheit in den Lagebericht für die KI aufnehmen. |
-| `wetter_entitaet` | `weather.dwd_zuhause` | beide | Wettervorhersage für den Klima-Coach. Zulässig: `weather.*`. |
+| `wetter_entitaet` | leer (erkannt) | beide | Wettervorhersage für den Klima-Coach. Zulässig: `weather.*`. Leer: die erste vorhandene Wetter-Entität. |
+| `anrede` | leer | beide | Optionale Anrede im Wochenbericht, z. B. `Sir`. Leer: ohne Anrede. |
 | `panel_schluessel` | leer | beide | Optional, mindestens 16 Zeichen. Mit demselben Wert in PM Panel Studio (`klima_studio_schluessel`) zeigt das Wandpanel Klima Studio als eigene Seite. Zugelassen sind dann zusätzlich Anfragen aus dem internen App-Netz von Home Assistant (172.30.32.0/23), die diesen Schlüssel mitsenden. |
 | `log_level` | `info` | beide | Protokollstufe: `debug`, `info`, `warning` oder `error`. |
 
 Ungültige Werte ersetzt Klima Studio durch den Standard und schreibt eine Warnung in das Protokoll der App.
+
+Die mit „leer (erkannt)“ markierten Optionen müssen nicht ausgefüllt werden. Klima Studio sucht die passende Entität
+bei jedem Abruf der Zustände selbst und schreibt das Ergebnis in das Protokoll („Option … erkannt“). Eine eingetragene
+Entität hat Vorrang, solange sie in Home Assistant vorhanden ist.
 
 **Beispiel PM Networks**
 
@@ -143,9 +148,6 @@ bericht_tag: sonntag
 bericht_uhrzeit: "18:00"
 bericht_notify:
   - notify.mobile_app_telefon
-heizperiode_entitaet: input_boolean.pm_heizperiode
-coach_ki_entitaet: ai_task.claude_ai_task
-wetter_entitaet: weather.zuhause
 log_level: info
 ```
 
@@ -163,8 +165,6 @@ bericht_notify: []
 raeume_override:
   - raum: schlafzimmer
     absenk: 16
-coach_ki_entitaet: ai_task.claude_ai_task
-wetter_entitaet: weather.zuhause
 log_level: info
 ```
 
@@ -395,7 +395,7 @@ den letzten Wechsel. Klima Studio prüft beim Start und danach stündlich.
 
 ### Heizperiode mit PM Networks
 
-Klima Studio schaltet nur eine Freigabe-Entität (Standard `input_boolean.pm_heizperiode`). Die Integration PM Klima
+Klima Studio schaltet nur eine Freigabe-Entität (eingetragen, erkannt oder `input_boolean.pm_heizperiode`). Die Integration PM Klima
 setzt die Sperre um:
 
 - **an** = Heizperiode. Die Integration darf heizen.
@@ -642,4 +642,4 @@ im Modus Hand.
 
 ## Lizenz
 
-MIT. © 2026 PM Networks. Die Schrift Montserrat steht unter der SIL Open Font License 1.1.
+Proprietär, alle Rechte vorbehalten, siehe `LICENSE` im Repository. © 2026 PM Networks. Die Installation über den App-Store von Home Assistant zur eigenen, privaten Nutzung ist vorgesehen. Versionen bis 2026.12.1 erschienen unter der MIT-Lizenz und bleiben es. Die Schrift Montserrat steht unter der SIL Open Font License 1.1.

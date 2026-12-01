@@ -1,5 +1,5 @@
 name: PM Klima Studio
-version: "2026.12.1"
+version: "2026.12.2"
 slug: pm_klima_studio
 description: >-
   Heizplan-Editor, Steuerung, Klima-Auswertungen, Klima-Coach und Wochenbericht für die Integration PM Klima.
@@ -27,10 +27,7 @@ options:
   bericht_uhrzeit: "18:00"
   bericht_notify: []
   raeume_override: []
-  heizperiode_entitaet: input_boolean.pm_heizperiode
-  coach_ki_entitaet: ai_task.claude_ai_task
   coach_anwesenheit: true
-  wetter_entitaet: weather.dwd_zuhause
   log_level: info
 schema:
   betriebsart: list(pm_networks|generisch)?
@@ -63,5 +60,6 @@ schema:
   coach_ki_entitaet: str?
   coach_anwesenheit: bool?
   wetter_entitaet: str?
+  anrede: str?
   panel_schluessel: password?
   log_level: list(debug|info|warning|error)

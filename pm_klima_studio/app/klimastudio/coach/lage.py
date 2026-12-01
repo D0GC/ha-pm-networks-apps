@@ -128,7 +128,8 @@ def anwesenheit(by_id: dict[str, dict[str, Any]]) -> tuple[dict[str, Any], list[
     """person.* und input_boolean.*_ist_zuhause zusammenführen.
 
     Personen mit unbekanntem Zustand (unknown/unavailable) ohne zugeordneten
-    ``input_boolean.*_ist_zuhause`` (z. B. ``person.dashboard``) werden nicht berücksichtigt.
+    ``input_boolean.*_ist_zuhause`` (etwa Konten für Wandtablets) werden nicht berücksichtigt. Die Helfer
+    ``*_ist_zuhause`` sind optional; ohne sie gilt allein der Zustand der Personen.
     """
     personen: dict[str, dict[str, Any]] = {}
     zugeordnet: set[str] = set()

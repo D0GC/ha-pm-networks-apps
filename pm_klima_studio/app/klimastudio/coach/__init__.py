@@ -109,12 +109,13 @@ class Coach:
         if self._ki_lock.locked():
             raise json_fehler(web.HTTPConflict, "Eine KI-Analyse läuft bereits. Bitte warten Sie das Ergebnis ab.", "laeuft")
         async with self._ki_lock:
-            eid = self.ks.opts.coach_ki_entitaet
             states = await self.ks.client.get_states()
+            eid = self.ks.opts.coach_ki_entitaet
             if not any(s.get("entity_id") == eid for s in states):
                 raise json_fehler(
                     web.HTTPConflict,
-                    f"Die KI-Entität {eid} ist nicht vorhanden. Richten Sie in Home Assistant eine KI-Aufgabe ein "
+                    (f"Die KI-Entität {eid} ist nicht vorhanden." if eid else "Es ist keine KI-Aufgabe vorhanden.")
+                    + " Richten Sie in Home Assistant eine KI-Aufgabe ein "
                     "(z. B. Anthropic oder OpenAI) und tragen Sie die Entität in den App-Optionen unter coach_ki_entitaet ein.",
                     "ki_fehlt",
                 )

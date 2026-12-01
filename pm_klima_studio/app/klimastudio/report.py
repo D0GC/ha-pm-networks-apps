@@ -23,7 +23,7 @@ EINLEITUNGEN: tuple[str, ...] = (
     "Der Wochenbericht zum Raumklima liegt vor.",
     "Hier ist die Zusammenfassung der vergangenen sieben Tage.",
     "Die Klimadaten der Woche sind ausgewertet.",
-    "Ich habe die Woche für Sie zusammengefasst, Sir.",
+    "Ich habe die Woche für Sie zusammengefasst{anrede}.",
     "Die Auswertung der letzten sieben Tage ist abgeschlossen.",
     "Der Bericht zur vergangenen Woche ist erstellt.",
     "Die Woche in Zahlen, kurz gefasst.",
@@ -224,14 +224,16 @@ def build_report(
     rng: random.Random | None = None,
     anlass: str = "zeitplan",
     schimmel: bool = True,
+    anrede: str = "",
 ) -> dict[str, Any]:
-    """``schimmel``: Schimmelrisiko wird erfasst (PM Klima); False für die Betriebsart generisch."""
+    """``schimmel``: Schimmelrisiko wird erfasst (PM Klima); False für die Betriebsart generisch.
+    ``anrede``: Anrede aus den Optionen (z. B. „Sir“), leer = ohne Anrede."""
     rng = rng or random.Random()
     rooms = [room_summary(a) for a in analyses]
     findings = find_findings(rooms)
     windows = longest_windows(rooms)
     recs = recommendations(rooms, findings)
-    intro = rng.choice(EINLEITUNGEN)
+    intro = rng.choice(EINLEITUNGEN).replace("{anrede}", f", {anrede.strip()}" if anrede.strip() else "")
     outro = rng.choice(SCHLUSSSAETZE)
 
     lines = [intro, "", "Heizstunden:"]

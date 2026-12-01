@@ -76,7 +76,7 @@ def test_all_combinations_without_exclamation(data):
         assert 1 <= len(rep["empfehlungen"]) <= 3
         seen_intro.add(rep["einleitung"])
         seen_outro.add(rep["schluss"])
-    assert seen_intro == set(rp.EINLEITUNGEN)
+    assert seen_intro == {e.replace("{anrede}", "") for e in rp.EINLEITUNGEN}
     assert seen_outro == set(rp.SCHLUSSSAETZE)
 
 
@@ -176,3 +176,13 @@ async def test_weekly_scheduler_fires(monkeypatch):
         await asyncio.sleep(0.05)
     await sched.stop()
     assert calls == [1]
+
+
+def test_anrede_nur_wenn_eingetragen():
+    end = datetime(2026, 9, 27, 16, 0, tzinfo=UTC)
+    ohne, mit = set(), set()
+    for seed in range(200):
+        ohne.add(rp.build_report(QUIET, end - timedelta(days=7), end, TZ, rng=random.Random(seed))["einleitung"])
+        mit.add(rp.build_report(QUIET, end - timedelta(days=7), end, TZ, rng=random.Random(seed), anrede=" Sir ")["einleitung"])
+    assert not any("Sir" in e or "{" in e for e in ohne)
+    assert "Ich habe die Woche für Sie zusammengefasst, Sir." in mit

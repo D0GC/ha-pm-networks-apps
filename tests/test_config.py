@@ -110,3 +110,47 @@ def test_schedule_prefix_must_be_schedule_domain():
     ]
     rooms = discover_rooms(states, Options.from_dict({"praefix_heizplan": "input_text.plan_"}))
     assert rooms[0].schedule is None
+
+
+def _st(eid, **attrs):
+    return {"entity_id": eid, "state": "1", "attributes": attrs}
+
+
+def test_erkennen_ohne_eintrag():
+    opts = Options.from_dict({})
+    assert opts.empfehlung == opts.aussentemperatur == opts.wetter_entitaet == opts.coach_ki_entitaet == ""
+    opts.erkennen(
+        [
+            _st("sensor.wohnzimmer_temperatur", device_class="temperature", friendly_name="Wohnzimmer"),
+            _st("sensor.garten_t", device_class="temperature", friendly_name="Außen Temperatur"),
+            _st("sensor.balkon_feuchte", unit_of_measurement="%", friendly_name="Outdoor Humidity"),
+            _st("sensor.klima_hinweis", beratung_aktiv=True),
+            _st("input_boolean.saison", friendly_name="Heizperiode"),
+            _st("ai_task.openai"),
+            _st("weather.home"),
+        ]
+    )
+    assert opts.aussentemperatur == "sensor.garten_t"
+    assert opts.aussenfeuchte == "sensor.balkon_feuchte"
+    assert opts.empfehlung == "sensor.klima_hinweis"
+    assert opts.heizperiode_entitaet == "input_boolean.saison"
+    assert opts.coach_ki_entitaet == "ai_task.openai"
+    assert opts.wetter_entitaet == "weather.home"
+
+
+def test_erkennen_eintrag_hat_vorrang_solange_vorhanden():
+    opts = Options.from_dict({"wetter_entitaet": "weather.eigen"})
+    opts.erkennen([])  # noch keine Zustände: Eintrag bleibt
+    assert opts.wetter_entitaet == "weather.eigen"
+    opts.erkennen([_st("weather.eigen"), _st("weather.anderes")])
+    assert opts.wetter_entitaet == "weather.eigen"
+    opts.erkennen([_st("weather.anderes")])  # Eintrag verschwunden: erkannte Entität
+    assert opts.wetter_entitaet == "weather.anderes"
+    opts.erkennen([_st("weather.eigen")])  # wieder da: wieder der Eintrag
+    assert opts.wetter_entitaet == "weather.eigen"
+
+
+def test_anrede_option():
+    assert Options.from_dict({}).anrede == ""
+    assert Options.from_dict({"anrede": "  Sir "}).anrede == "Sir"
+    assert len(Options.from_dict({"anrede": "x" * 100}).anrede) <= 40
