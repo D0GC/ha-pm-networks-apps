@@ -189,3 +189,103 @@ def test_pruefe_befehl_texts():
     b = pruefe_befehl({"aktion": "overlay", "temperatur": 20.5})
     assert b["text"] == "Temperatur 20,5 °C bis zum nächsten Planwechsel"
     assert "!" not in b["text"]
+
+
+# ------------------------------------------------------------------ Lüften und Ofen (PM Klima 2026.11.1)
+
+NEU = {"lueftungserkennung": True, "lueften_bis": None, "lueften_quelle": None, "ofen_rolle": None}
+
+
+def _neue_version(fake, ofen: bool = False):
+    for slug in fake.climate:
+        fake.climate[slug]["attrs_extra"] = dict(NEU)
+    if ofen:
+        fake.climate["wohnzimmer"]["attrs_extra"]["ofen_rolle"] = "ofenraum"
+        fake.climate["kuche"]["attrs_extra"]["ofen_rolle"] = "keine"
+        fake.extra["switch.pm_ofen"] = (
+            "off",
+            {"raum": "Wohnzimmer", "quelle": None, "seit": None, "fuehler": None, "verdacht": False},
+        )
+
+
+async def test_lueften_und_beenden(app_client, fake):
+    _neue_version(fake)
+    status, d = await _post(app_client, "badezimmer", {"aktion": "lueften"})
+    assert status == 200, d
+    assert fake.service_calls[-1] == ("pm_heizung", "lueften", {"entity_id": "climate.pm_badezimmer"})
+    assert d["raum"]["lueften_bis"] is not None
+    assert d["raum"]["lueften_quelle"] == "manuell"
+    status, d = await _post(app_client, "badezimmer", {"aktion": "lueften", "dauer": 20})
+    assert status == 200
+    assert fake.service_calls[-1][2] == {"entity_id": "climate.pm_badezimmer", "dauer": 20}
+    status, d = await _post(app_client, "badezimmer", {"aktion": "lueften_beenden", "fehlalarm": True})
+    assert status == 200
+    assert fake.service_calls[-1] == (
+        "pm_heizung",
+        "lueften_beenden",
+        {"entity_id": "climate.pm_badezimmer", "fehlalarm": True},
+    )
+    assert d["raum"]["lueften_bis"] is None
+
+
+async def test_lueften_in_jedem_modus(app_client, fake):
+    _neue_version(fake)
+    fake.climate["kuche"]["state"] = "off"
+    status, _ = await _post(app_client, "kuche", {"aktion": "lueften"})
+    assert status == 200
+
+
+async def test_lueften_braucht_neue_version(app_client, fake):
+    status, d = await _post(app_client, "badezimmer", {"aktion": "lueften"})
+    assert status == 409
+    assert d["code"] == "version"
+    assert fake.service_calls == []
+
+
+async def test_ofen(app_client, fake):
+    _neue_version(fake, ofen=True)
+    d = await (await app_client.get("/api/steuerung")).json()
+    assert d["raeume"]["wohnzimmer"]["ofen_rolle"] == "ofenraum"
+    assert d["raeume"]["wohnzimmer"]["ofen"]["aktiv"] is False
+    assert d["raeume"]["kuche"]["ofen"] is None
+    status, d = await _post(app_client, "wohnzimmer", {"aktion": "ofen", "an": True})
+    assert status == 200, d
+    assert fake.service_calls[-1] == ("switch", "turn_on", {"entity_id": "switch.pm_ofen"})
+    assert d["raum"]["ofen"]["aktiv"] is True
+    status, d = await _post(app_client, "wohnzimmer", {"aktion": "ofen", "an": False})
+    assert fake.service_calls[-1] == ("switch", "turn_off", {"entity_id": "switch.pm_ofen"})
+    # Nur im Ofenraum
+    status, d = await _post(app_client, "kuche", {"aktion": "ofen", "an": True})
+    assert status == 409
+    assert d["code"] == "kein_ofen"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"aktion": "lueften", "dauer": 3},
+        {"aktion": "lueften", "dauer": 125},
+        {"aktion": "lueften", "dauer": 12},
+        {"aktion": "lueften", "dauer": "15"},
+        {"aktion": "lueften_beenden", "fehlalarm": "ja"},
+        {"aktion": "lueften_beenden", "x": 1},
+        {"aktion": "ofen"},
+        {"aktion": "ofen", "an": 1},
+        {"aktion": "ofen", "an": True, "entity_id": "switch.anderer"},
+    ],
+)
+async def test_lueften_ofen_validierung(app_client, fake, body):
+    _neue_version(fake, ofen=True)
+    status, d = await _post(app_client, "wohnzimmer", body)
+    assert status == 400, body
+    assert d["code"] == "ungueltig"
+    assert fake.service_calls == []
+
+
+def test_generisch_kennt_lueften_nicht():
+    from aiohttp import web
+
+    from klimastudio.steuerung import pruefe_befehl_generisch
+
+    with pytest.raises(web.HTTPBadRequest):
+        pruefe_befehl_generisch({"aktion": "lueften"}, {})

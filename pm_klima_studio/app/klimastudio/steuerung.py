@@ -21,6 +21,10 @@ from .config import Options, Room
 HAUPTSCHALTER = "switch.pm_heizung_aktiv"
 SPERRE_SENSOR = "sensor.pm_heizung_abwesenheitsphase"
 AKTIONEN = ("overlay", "temperatur", "boost", "zurueck", "modus")
+# Nur Betriebsart pm_networks (PM Klima ab 2026.11.1): Lüften und Ofenmodus
+AKTIONEN_PM = (*AKTIONEN, "lueften", "lueften_beenden", "ofen")
+OFEN_SCHALTER = "switch.pm_ofen"
+LUEFTEN_DAUER = (5, 120)
 MODI = ("auto", "heat", "off")
 MODUS_TEXT = {"auto": "Automatik (Zeitplan)", "heat": "Hand", "off": "Aus"}
 RAUM_RE = re.compile(r"^[a-z0-9_]{1,64}$")
@@ -71,22 +75,80 @@ def _temperatur(body: dict[str, Any], lo: float, hi: float) -> float:
     return round(float(v) * 2) / 2
 
 
+def _pruefe_lueften_ofen(aktion: str, body: dict[str, Any], attrs: dict[str, Any]) -> dict[str, Any]:
+    """Lüften und Ofen (PM Klima ab 2026.11.1). Ofen: ``ziel`` ist der Ofenschalter statt des Raums."""
+    if "lueftungserkennung" not in attrs:
+        raise json_fehler(web.HTTPConflict, "Lüften und Ofenmodus benötigen PM Klima ab Version 2026.11.1.", "version")
+    if aktion == "lueften":
+        dauer = body.get("dauer")
+        if dauer is None:
+            return {"aktion": aktion, "domain": "pm_heizung", "service": "lueften", "daten": {}, "text": "Lüften"}
+        d = _ganzzahl(dauer)
+        if d is None or not LUEFTEN_DAUER[0] <= d <= LUEFTEN_DAUER[1] or d % 5:
+            raise json_fehler(
+                web.HTTPBadRequest, "dauer muss zwischen 5 und 120 Minuten liegen (in 5er-Schritten) oder leer sein.", "ungueltig"
+            )
+        return {
+            "aktion": aktion,
+            "domain": "pm_heizung",
+            "service": "lueften",
+            "daten": {"dauer": d},
+            "text": f"Lüften für {d} Minuten",
+        }
+    if aktion == "lueften_beenden":
+        fehlalarm = body.get("fehlalarm", False)
+        if not isinstance(fehlalarm, bool):
+            raise json_fehler(web.HTTPBadRequest, "fehlalarm muss true oder false sein.", "ungueltig")
+        return {
+            "aktion": aktion,
+            "domain": "pm_heizung",
+            "service": "lueften_beenden",
+            "daten": {"fehlalarm": fehlalarm},
+            "text": "Kein Lüften (Fehlalarm)" if fehlalarm else "Lüften beendet",
+        }
+    an_ = body.get("an")
+    if not isinstance(an_, bool):
+        raise json_fehler(web.HTTPBadRequest, "an muss true oder false sein.", "ungueltig")
+    if attrs.get("ofen_rolle") != "ofenraum":
+        raise json_fehler(web.HTTPConflict, "In diesem Raum ist kein Ofen eingerichtet.", "kein_ofen")
+    return {
+        "aktion": aktion,
+        "domain": "switch",
+        "service": "turn_on" if an_ else "turn_off",
+        "daten": {},
+        "ziel": OFEN_SCHALTER,
+        "text": "Ofen an" if an_ else "Ofen aus",
+    }
+
+
 def pruefe_befehl(body: dict[str, Any], attrs: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Body validieren. Rückgabe: ``{"aktion", "domain", "service", "daten", "text"}`` (ohne entity_id)."""
+    """Body validieren. Rückgabe: ``{"aktion", "domain", "service", "daten", "text", "ziel"?}`` (ohne entity_id).
+
+    ``ziel`` ist gesetzt, wenn der Dienst nicht den Raum (``climate.pm_*``) betrifft (Ofenschalter).
+    """
     attrs = attrs or {}
     aktion = body.get("aktion")
-    if aktion not in AKTIONEN:
-        raise json_fehler(web.HTTPBadRequest, "aktion muss overlay, temperatur, boost, zurueck oder modus sein.", "ungueltig")
+    if aktion not in AKTIONEN_PM:
+        raise json_fehler(
+            web.HTTPBadRequest,
+            "aktion muss overlay, temperatur, boost, zurueck, modus, lueften, lueften_beenden oder ofen sein.",
+            "ungueltig",
+        )
     erlaubt = {
         "overlay": {"aktion", "temperatur", "dauer"},
         "temperatur": {"aktion", "temperatur"},
         "boost": {"aktion", "dauer"},
         "zurueck": {"aktion"},
         "modus": {"aktion", "modus"},
+        "lueften": {"aktion", "dauer"},
+        "lueften_beenden": {"aktion", "fehlalarm"},
+        "ofen": {"aktion", "an"},
     }[aktion]
     extra = set(body) - erlaubt
     if extra:
         raise json_fehler(web.HTTPBadRequest, f"Unbekannte Felder: {', '.join(sorted(extra))}.", "ungueltig")
+    if aktion in ("lueften", "lueften_beenden", "ofen"):
+        return _pruefe_lueften_ofen(aktion, body, attrs)
     if aktion == "overlay":
         temp = _temperatur(body, *OVERLAY_TEMP)
         daten: dict[str, Any] = {"temperatur": _temp_out(temp)}
@@ -240,6 +302,37 @@ def _bool(v: Any) -> bool | None:
     return None
 
 
+def ofen_zustand(by_id: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    """Zustand von ``switch.pm_ofen`` (PM Klima ab 2026.11.1) oder None."""
+    sw = by_id.get(OFEN_SCHALTER)
+    if not sw:
+        return None
+    attrs = sw.get("attributes") or {}
+    return {
+        "aktiv": _bool(sw.get("state")),
+        "quelle": attrs.get("quelle"),
+        "seit": attrs.get("seit"),
+        "bis_spaetestens": attrs.get("bis_spaetestens"),
+        "fuehler": bool(attrs.get("fuehler")),
+        "fuehler_temperatur": an.to_float(attrs.get("fuehler_temperatur")),
+        "verdacht": attrs.get("verdacht") is True,
+    }
+
+
+def _lueften_ofen_zustand(attrs: dict[str, Any], by_id: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Felder für Lüften und Ofen, nur wenn PM Klima sie liefert (ab 2026.11.1; ältere Antworten bleiben gleich)."""
+    if "lueftungserkennung" not in attrs:
+        return {}
+    rolle = attrs.get("ofen_rolle")
+    return {
+        "lueften_bis": attrs.get("lueften_bis"),
+        "lueften_quelle": attrs.get("lueften_quelle"),
+        "lueftungserkennung": attrs.get("lueftungserkennung"),
+        "ofen_rolle": rolle,
+        "ofen": ofen_zustand(by_id) if rolle in ("ofenraum", "nachbarraum") else None,
+    }
+
+
 def raum_zustand(room: Room, by_id: dict[str, dict[str, Any]], opts: Options) -> dict[str, Any]:
     cl = by_id.get(room.climate or "") or {}
     attrs = cl.get("attributes") or {}
@@ -270,6 +363,7 @@ def raum_zustand(room: Room, by_id: dict[str, dict[str, Any]], opts: Options) ->
         "max_temp": an.to_float(attrs.get("max_temp")),
         "schritt": an.to_float(attrs.get("target_temp_step")) or 0.5,
         "steuerbar": steuerbar(room, opts) and bool(cl) and cl.get("state") not in (None, "unavailable", "unknown"),
+        **_lueften_ofen_zustand(attrs, by_id),
     }
 
 

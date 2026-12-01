@@ -1,3 +1,3 @@
 """PM Klima Studio - Planungs- und Auswertungsoberfläche für PM Klima."""
 
-__version__ = "1.2.2"
+__version__ = "2026.11.1"
