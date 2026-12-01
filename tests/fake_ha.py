@@ -516,7 +516,7 @@ class FakeHA:
             )
             if cl["temperature"] is not None:
                 attrs["temperature"] = cl["temperature"]
-            attrs.update(cl.get("attrs_extra") or {})  # z. B. lueften_bis, ofen_rolle (PM Klima 2026.11.1)
+            attrs.update(cl.get("attrs_extra") or {})  # z. B. lueften_bis, ofen_rolle (PM Klima 2026.12.1)
             add(f"climate.pm_{slug}", cl["state"], attrs)
             hum, _ = self.sim.last(cfg["feuchte"])
             add(

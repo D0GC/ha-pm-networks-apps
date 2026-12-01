@@ -21,7 +21,7 @@ from .config import Options, Room
 HAUPTSCHALTER = "switch.pm_heizung_aktiv"
 SPERRE_SENSOR = "sensor.pm_heizung_abwesenheitsphase"
 AKTIONEN = ("overlay", "temperatur", "boost", "zurueck", "modus")
-# Nur Betriebsart pm_networks (PM Klima ab 2026.11.1): Lüften und Ofenmodus
+# Nur Betriebsart pm_networks (PM Klima ab 2026.12.1): Lüften und Ofenmodus
 AKTIONEN_PM = (*AKTIONEN, "lueften", "lueften_beenden", "ofen")
 OFEN_SCHALTER = "switch.pm_ofen"
 LUEFTEN_DAUER = (5, 120)
@@ -76,9 +76,9 @@ def _temperatur(body: dict[str, Any], lo: float, hi: float) -> float:
 
 
 def _pruefe_lueften_ofen(aktion: str, body: dict[str, Any], attrs: dict[str, Any]) -> dict[str, Any]:
-    """Lüften und Ofen (PM Klima ab 2026.11.1). Ofen: ``ziel`` ist der Ofenschalter statt des Raums."""
+    """Lüften und Ofen (PM Klima ab 2026.12.1). Ofen: ``ziel`` ist der Ofenschalter statt des Raums."""
     if "lueftungserkennung" not in attrs:
-        raise json_fehler(web.HTTPConflict, "Lüften und Ofenmodus benötigen PM Klima ab Version 2026.11.1.", "version")
+        raise json_fehler(web.HTTPConflict, "Lüften und Ofenmodus benötigen PM Klima ab Version 2026.12.1.", "version")
     if aktion == "lueften":
         dauer = body.get("dauer")
         if dauer is None:
@@ -303,7 +303,7 @@ def _bool(v: Any) -> bool | None:
 
 
 def ofen_zustand(by_id: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
-    """Zustand von ``switch.pm_ofen`` (PM Klima ab 2026.11.1) oder None."""
+    """Zustand von ``switch.pm_ofen`` (PM Klima ab 2026.12.1) oder None."""
     sw = by_id.get(OFEN_SCHALTER)
     if not sw:
         return None
@@ -320,7 +320,7 @@ def ofen_zustand(by_id: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
 
 
 def _lueften_ofen_zustand(attrs: dict[str, Any], by_id: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Felder für Lüften und Ofen, nur wenn PM Klima sie liefert (ab 2026.11.1; ältere Antworten bleiben gleich)."""
+    """Felder für Lüften und Ofen, nur wenn PM Klima sie liefert (ab 2026.12.1; ältere Antworten bleiben gleich)."""
     if "lueftungserkennung" not in attrs:
         return {}
     rolle = attrs.get("ofen_rolle")

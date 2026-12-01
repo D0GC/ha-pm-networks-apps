@@ -493,7 +493,7 @@
       ${lueftenOfenHtml(r)}`;
   }
 
-  // PM Klima ab 2026.11.1: Lüften (jeder Raum) und Holzofen (nur Ofenraum)
+  // PM Klima ab 2026.12.1: Lüften (jeder Raum) und Holzofen (nur Ofenraum)
   function lueftenOfenHtml(r) {
     let h = "";
     if (r.lueftungserkennung != null) {

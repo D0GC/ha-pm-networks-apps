@@ -1,6 +1,6 @@
 [project]
 name = "pm-klima-studio-dev"
-version = "2026.11.1"
+version = "2026.12.1"
 requires-python = ">=3.12"
 description = "Entwicklungsumgebung für die Home-Assistant-App PM Klima Studio"
 
