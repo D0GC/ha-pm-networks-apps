@@ -191,7 +191,7 @@ def test_pruefe_befehl_texts():
     assert "!" not in b["text"]
 
 
-# ------------------------------------------------------------------ Lüften und Ofen (PM Klima 2026.11.1)
+# ------------------------------------------------------------------ Lüften und Ofen (PM Klima 2026.12.1)
 
 NEU = {"lueftungserkennung": True, "lueften_bis": None, "lueften_quelle": None, "ofen_rolle": None}
 
