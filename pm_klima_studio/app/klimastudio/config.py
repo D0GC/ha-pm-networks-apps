@@ -17,7 +17,8 @@ DATA_DIR = Path(os.environ.get("PMKS_DATA_DIR", "/data"))
 
 WEEKDAY_NAMES = ["montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag"]
 
-UMLAUT_NAMES = {"kuche": "Küche", "buro": "Büro", "flur": "Flur", "bad": "Bad"}
+# Rückfall ohne Anzeigenamen: Umlaute in Kennungen, die Home Assistant aus Raumnamen bildet (ü → u, ä → a, ö → o)
+UMLAUT_NAMES = {"kuche": "Küche", "buro": "Büro", "bad": "Bad", "gastezimmer": "Gästezimmer", "horraum": "Hörraum"}
 
 ENTITY_RE = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
 
@@ -55,13 +56,16 @@ class Options:
     bericht_uhrzeit: str = "18:00"
     bericht_notify: list[str] = field(default_factory=list)
     log_level: str = "info"
-    empfehlung: str = "sensor.pm_klima_empfehlung"
-    aussentemperatur: str = "sensor.aussentemperatur"
-    aussenfeuchte: str = "sensor.aussenluftfeuchte"
-    heizperiode_entitaet: str = "input_boolean.pm_heizperiode"
-    coach_ki_entitaet: str = "ai_task.claude_ai_task"
+    # Entitäten ohne Vorgabe: leer = beim Abruf der Zustände erkannt (siehe erkennen); ein Eintrag geht vor,
+    # solange die Entität existiert
+    empfehlung: str = ""
+    aussentemperatur: str = ""
+    aussenfeuchte: str = ""
+    heizperiode_entitaet: str = ""
+    coach_ki_entitaet: str = ""
     coach_anwesenheit: bool = True
-    wetter_entitaet: str = "weather.dwd_zuhause"
+    wetter_entitaet: str = ""
+    anrede: str = ""  # Anrede in Texten (z. B. „Sir“); leer = ohne Anrede
     betriebsart: str = "pm_networks"
     # Nur im Modus generisch wirksam (ab Phase „Steuern generisch“)
     plan_anwenden: bool = True
@@ -69,6 +73,29 @@ class Options:
     absenktemperatur: float = 17.0
     # Zugang für PM Panel Studio (Wandpanel): leer = nur Ingress
     panel_schluessel: str = ""
+
+    # Eingetragene Werte (Optionen) je erkennbarem Feld; erkennen() füllt die Felder daraus oder aus den Zuständen
+    _eingetragen: dict[str, str] = field(default_factory=dict, repr=False)
+
+    def erkennen(self, states: list[dict[str, Any]]) -> None:
+        """Leere oder nicht vorhandene Entitäten aus den Zuständen dieser Installation ergänzen.
+
+        Eingetragene Entitäten gelten, solange es sie gibt. Sonst: Empfehlung von PM Klima (Attribut „beratung_aktiv“),
+        Außentemperatur und -feuchte (Klasse und „außen“/„outdoor“ im Namen), Heizperiode (Helfer mit „Heizperiode“ im
+        Namen), KI-Aufgabe und Wetter (erste vorhandene). Nichts gefunden: leer, die Funktion bleibt aus."""
+        by_id = {st["entity_id"]: st for st in states if isinstance(st, dict) and "entity_id" in st}
+        for key, finden in _ERKENNUNG.items():
+            eingetragen = self._eingetragen.get(key, "")
+            if eingetragen and eingetragen in by_id:
+                wert = eingetragen
+            elif by_id:
+                wert = finden(by_id)
+            else:  # noch keine Zustände: Eintrag unverändert
+                wert = eingetragen
+            if wert != getattr(self, key):
+                if wert and not eingetragen:
+                    _LOGGER.info("Option %s: %s erkannt", key, wert)
+                setattr(self, key, wert)
 
     @classmethod
     def load(cls, path: Path | None = None) -> Options:
@@ -89,9 +116,9 @@ class Options:
         if not isinstance(overrides, list):
             overrides = raw.get("raeume") if isinstance(raw.get("raeume"), list) else []
         opts.raeume = [r for r in overrides if isinstance(r, dict) and r.get("raum")]
-        for key in ("praefix_klima", "praefix_heizplan", "empfehlung", "aussentemperatur", "aussenfeuchte"):
+        for key in ("praefix_klima", "praefix_heizplan", "empfehlung", "aussentemperatur", "aussenfeuchte", "anrede"):
             if isinstance(raw.get(key), str) and raw[key].strip():
-                setattr(opts, key, raw[key].strip())
+                setattr(opts, key, raw[key].strip()[:40] if key == "anrede" else raw[key].strip())
         tag = str(raw.get("bericht_tag", opts.bericht_tag)).lower()
         opts.bericht_tag = tag if tag in WEEKDAY_NAMES else "sonntag"
         uhr = str(raw.get("bericht_uhrzeit", opts.bericht_uhrzeit))
@@ -148,6 +175,7 @@ class Options:
                 _LOGGER.warning("Option panel_schluessel: zu kurz (mindestens 16 Zeichen), Panel-Zugang bleibt aus")
         lvl = str(raw.get("log_level", "info")).lower()
         opts.log_level = lvl if lvl in ("debug", "info", "warning", "error") else "info"
+        opts._eingetragen = {k: getattr(opts, k) for k in _ERKENNUNG}
         return opts
 
     @property
@@ -158,6 +186,60 @@ class Options:
     def bericht_hm(self) -> tuple[int, int]:
         hour, minute = self.bericht_uhrzeit.split(":")
         return int(hour), int(minute)
+
+
+def _text(st: dict[str, Any]) -> str:
+    a = st.get("attributes") or {}
+    t = f"{st.get('entity_id', '')} {a.get('friendly_name') or ''}".lower()
+    for x, y in (("ä", "a"), ("ö", "o"), ("ü", "u"), ("ß", "ss")):
+        t = t.replace(x, y)
+    return t
+
+
+# Sensoren ohne Geräteklasse (z. B. Vorlagen) gelten über ihre Einheit
+AUSSEN_EINHEIT = {"temperature": "°C", "humidity": "%"}
+AUSSEN_WOERTER = ("aussen", "outdoor", "outside", "draussen", "wetterstation")
+
+
+def _aussen_sensor(by_id: dict[str, dict[str, Any]], klasse: str) -> str:
+    for eid in sorted(by_id):
+        st = by_id[eid]
+        a = st.get("attributes") or {}
+        passt = a.get("device_class") == klasse or (
+            not a.get("device_class") and a.get("unit_of_measurement") == AUSSEN_EINHEIT.get(klasse)
+        )
+        if eid.startswith("sensor.") and passt and any(w in _text(st) for w in AUSSEN_WOERTER):
+            return eid
+    return ""
+
+
+def _erste(by_id: dict[str, dict[str, Any]], praefix: str) -> str:
+    return next((eid for eid in sorted(by_id) if eid.startswith(praefix)), "")
+
+
+def _empfehlung(by_id: dict[str, dict[str, Any]]) -> str:
+    return next(
+        (e for e in sorted(by_id) if e.startswith("sensor.") and "beratung_aktiv" in (by_id[e].get("attributes") or {})), ""
+    )
+
+
+def _heizperiode(by_id: dict[str, dict[str, Any]]) -> str:
+    for praefix in ("input_boolean.", "binary_sensor.", "schedule."):
+        for eid in sorted(by_id):
+            if eid.startswith(praefix) and any(w in _text(by_id[eid]) for w in ("heizperiode", "heating season")):
+                return eid
+    return ""
+
+
+# Erkennung je Option (Options.erkennen); Reihenfolge ohne Bedeutung
+_ERKENNUNG: dict[str, Any] = {
+    "empfehlung": _empfehlung,
+    "aussentemperatur": lambda by_id: _aussen_sensor(by_id, "temperature"),
+    "aussenfeuchte": lambda by_id: _aussen_sensor(by_id, "humidity"),
+    "heizperiode_entitaet": _heizperiode,
+    "coach_ki_entitaet": lambda by_id: _erste(by_id, "ai_task."),
+    "wetter_entitaet": lambda by_id: _erste(by_id, "weather."),
+}
 
 
 def _absenk(value: Any) -> float | None:

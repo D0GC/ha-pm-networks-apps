@@ -2,6 +2,43 @@
 
 Ab 2026.12.1 folgen die Versionen dem Kalenderschema `JJJJ.MM.N` wie PM Klima.
 
+## 2026.12.2 – 2026-12-01
+
+Klima Studio kommt ohne Vorbelegung aus einer bestimmten Wohnung aus. Optionen, die bisher mit festen Entitäten
+vorbelegt waren, bleiben leer und werden aus der eigenen Installation erkannt.
+
+### Neu
+
+- **Automatische Erkennung leerer Optionen.** Für `empfehlung`, `aussentemperatur`, `aussenfeuchte`,
+  `heizperiode_entitaet`, `coach_ki_entitaet` und `wetter_entitaet` sucht Klima Studio bei jedem Abruf der Zustände
+  die passende Entität selbst: den Empfehlungssensor von PM Klima (Attribut `beratung_aktiv`), Außentemperatur und
+  -feuchte (Geräteklasse oder Einheit und „außen“, „outdoor“ oder „Wetterstation“ im Namen), einen Helfer mit
+  „Heizperiode“ im Namen, die erste KI-Aufgabe und die erste Wetter-Entität. Das Protokoll der App nennt jede erkannte
+  Entität („Option … erkannt“). Wer eine Entität einträgt, behält sie, solange es sie in Home Assistant gibt.
+  Warum: Neue Installationen funktionieren ohne Nacharbeit, auch wenn Sensoren anders heißen.
+- **Option `anrede`.** Optionale Anrede im Wochenbericht, z. B. `Sir`. Leer bleibt der Bericht ohne Anrede.
+  Bisher enthielt eine der Einleitungen fest „Sir“.
+
+### Geändert
+
+- Die Vorbelegungen `input_boolean.pm_heizperiode`, `ai_task.claude_ai_task` und `weather.dwd_zuhause` entfallen in
+  den Optionen. Ohne erkannten Heizperiode-Helfer legt „Einrichten“ weiterhin `input_boolean.pm_heizperiode` an.
+- Ist keine KI-Aufgabe vorhanden, meldet der Klima-Coach „Es ist keine KI-Aufgabe vorhanden.“ statt einer leeren
+  Entität.
+- Anwesenheit im Lagebericht: Die Helfer `input_boolean.*_ist_zuhause` sind ausdrücklich optional; ohne sie zählen
+  allein die Personen von Home Assistant.
+- Raumnamen ohne Anzeigenamen: Die Umlaut-Korrektur deckt übliche Raumnamen ab (Küche, Büro, Gästezimmer …) und
+  enthält keine wohnungsbezogenen Einträge mehr. Der Anzeigename des Bereichs hat wie bisher Vorrang.
+- Dokumentation und Übersetzungen: Optionstabelle und Beispiele ohne Entitäten einer bestimmten Wohnung,
+  Beschreibungen „Leer = automatisch erkannt“.
+
+### Hinweise zum Update
+
+- Gespeicherte Optionen bleiben erhalten; eingetragene Entitäten gelten unverändert weiter. Wo bisher nur die
+  Vorbelegung galt, übernimmt die Erkennung. Nach dem Update empfiehlt sich ein Blick in das Protokoll der App
+  („Option … erkannt“); passt eine Entität nicht, tragen Sie die gewünschte in den Optionen ein.
+- Die Anrede „Sir“ im Wochenbericht erscheint nur noch mit gesetzter Option `anrede`.
+
 ## 2026.12.1 – 2026-12-01
 
 - Steuerung: Neuer Block „Lüften“ je Raum (benötigt PM Klima ab 2026.12.1). „Lüften (15 min)“ pausiert die Heizung von Hand; während des Lüftens „Lüften beenden“ und bei automatisch erkanntem Lüften zusätzlich „Kein Lüften (Fehlalarm)“. Die Statuszeile zeigt „Lüften erkannt · Heizung pausiert bis …“.

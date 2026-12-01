@@ -45,6 +45,9 @@ from .config import Options
 from .ha_client import HAClient, HAError
 from .steuerung import json_fehler
 
+# Freigabe-Schalter, den „Einrichten“ anlegt, wenn keiner eingetragen oder erkannt ist
+STANDARD_FREIGABE = "input_boolean.pm_heizperiode"
+
 _LOGGER = logging.getLogger(__name__)
 
 EINSTELLUNG = "heizperiode"
@@ -263,7 +266,8 @@ class Heizperiode:
 
     @property
     def entitaet(self) -> str:
-        return self.opts.heizperiode_entitaet
+        # Nichts eingetragen und nichts erkannt: der Schalter, den „Einrichten“ anlegt (Name aus der Integration PM Klima)
+        return self.opts.heizperiode_entitaet or STANDARD_FREIGABE
 
     @property
     def schreibbar(self) -> bool:
@@ -323,6 +327,7 @@ class Heizperiode:
             return self._mittel[2], self._mittel[3]
         start = datetime(tage[0].year, tage[0].month, tage[0].day, tzinfo=tz)
         ende = datetime.combine(tage[-1] + timedelta(days=1), datetime.min.time(), tzinfo=tz)
+        await self.client.erkennung_sicherstellen()
         eid = self.opts.aussentemperatur
         werte: list[float | None] = [None] * len(tage)
         try:
@@ -589,7 +594,7 @@ class Heizperiode:
                 web.HTTPConflict, f"{self.entitaet} ist kein input_boolean und kann nicht angelegt werden.", "nur_lesen"
             )
         object_id = self.entitaet.split(".", 1)[1]
-        name = "PM Heizperiode" if object_id == "pm_heizperiode" else object_id.replace("_", " ").title()
+        name = "PM Heizperiode" if self.entitaet == STANDARD_FREIGABE else object_id.replace("_", " ").title()
         result = await self.client.input_boolean_create(name, "mdi:radiator")
         neu = f"input_boolean.{result.get('id')}" if isinstance(result, dict) and result.get("id") else self.entitaet
         if neu != self.entitaet:
@@ -711,7 +716,7 @@ class Heizperiode:
                 web.HTTPConflict, f"{self.entitaet} ist kein input_boolean und kann nicht angelegt werden.", "nur_lesen"
             )
         object_id = self.entitaet.split(".", 1)[1]
-        name = "PM Heizperiode" if object_id == "pm_heizperiode" else object_id.replace("_", " ").title()
+        name = "PM Heizperiode" if self.entitaet == STANDARD_FREIGABE else object_id.replace("_", " ").title()
         result = await self.client.input_boolean_create(name, "mdi:radiator")
         neu = f"input_boolean.{result.get('id')}" if isinstance(result, dict) and result.get("id") else self.entitaet
         if neu != self.entitaet:

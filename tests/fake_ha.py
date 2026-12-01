@@ -550,9 +550,12 @@ class FakeHA:
             add(eid, v, {"device_class": "window"})
         co2, _ = self.sim.last("sensor.wetterstation_kohlendioxid")
         add("sensor.wetterstation_kohlendioxid", co2, {"device_class": "carbon_dioxide", "unit_of_measurement": "ppm"})
-        for eid in ("sensor.aussentemperatur", "sensor.aussenluftfeuchte"):
+        for eid, klasse, einheit in (
+            ("sensor.aussentemperatur", "temperature", "°C"),
+            ("sensor.aussenluftfeuchte", "humidity", "%"),
+        ):
             v, _ = self.sim.last(eid)
-            add(eid, v, {})
+            add(eid, v, {"device_class": klasse, "unit_of_measurement": einheit})
         add(
             "sensor.pm_klima_empfehlung",
             "Wohnzimmer: Wandfeuchte erhöht (76 %)",
@@ -601,9 +604,12 @@ class FakeHA:
             nxt = naechstes_ereignis(item, lokal)
             attrs["next_event"] = nxt.isoformat() if nxt else None
             add(f"schedule.heizplan_{slug}", "on" if temp is not None else "off", attrs)
-        for eid in ("sensor.aussentemperatur", "sensor.aussenluftfeuchte"):
+        for eid, klasse, einheit in (
+            ("sensor.aussentemperatur", "temperature", "°C"),
+            ("sensor.aussenluftfeuchte", "humidity", "%"),
+        ):
             v, _ = self.sim.last(eid)
-            add(eid, v, {})
+            add(eid, v, {"device_class": klasse, "unit_of_measurement": einheit})
         for eid, (state, attrs) in self.extra.items():
             add(eid, state, dict(attrs))
 

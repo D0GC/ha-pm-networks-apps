@@ -129,6 +129,7 @@ class KlimaStudio:
     def __init__(self, opts: Options, client: HAClient, data_dir: Path = DATA_DIR, wissen_pfad: Path | None = None) -> None:
         self.opts = opts
         self.client = client
+        client.nach_states = opts.erkennen  # leere Optionen aus den Zuständen dieser Installation ergänzen
         self.store = CoachStore(data_dir / "coach.db")
         self.adapter = adapter_fuer(opts, client, self.store)
         self.adapter.tz = lambda: self.tz
@@ -187,6 +188,7 @@ class KlimaStudio:
             minute,
             self.tz,
         )
+        await self.client.erkennung_sicherstellen()
         self.scheduler.start()
         self.heizperiode.start()
         if self.plananwendung is not None:
@@ -269,7 +271,7 @@ class KlimaStudio:
                 analyses.append(await self.data.room_analysis(room, "7d", end=end, detail=False))
             # Schimmelrisiko nur mit Daten (PM Klima bzw. zugeordnete Schimmelsensoren)
             schimmel = self.adapter.faehigkeiten()["schimmel"] or any(r.schimmel for r in rooms)
-            report = build_report(analyses, start, end, self.tz, anlass=anlass, schimmel=schimmel)
+            report = build_report(analyses, start, end, self.tz, anlass=anlass, schimmel=schimmel, anrede=self.opts.anrede)
             targets = dienste if dienste is not None else self.opts.bericht_notify
             if push and targets:
                 for svc in targets:
