@@ -71,7 +71,7 @@
     container.classList.add("chart");
     const W = Math.max(280, container.clientWidth || 600);
     const H = Math.max(160, container.clientHeight || 240);
-    const m = { l: 42, r: 12, t: 10, b: 24 };
+    const m = { l: 48, r: 12, t: 10, b: 26 };
     const iw = W - m.l - m.r, ih = H - m.t - m.b;
     const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": opts.label || "Diagramm" }, container);
     const start = opts.start, end = opts.end;
@@ -95,14 +95,17 @@
     // Gitter
     const grid = el("g", { class: "grid" }, svg);
     for (let v = lo; v <= hi + 1e-9; v += ystep) {
-      el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: "rgba(197,192,211,.12)", "stroke-width": 1 }, grid);
-      const txt = el("text", { x: m.l - 6, y: Y(v) + 3.5, "text-anchor": "end", fill: "rgba(236,235,242,.6)", "font-size": 10 }, grid);
+      el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: "gitter", "stroke-width": 1 }, grid);
+      const txt = el("text", { x: m.l - 6, y: Y(v) + 3.5, "text-anchor": "end", class: "achse" }, grid);
       txt.textContent = (Math.round(v * 10) / 10).toLocaleString("de-DE");
     }
-    for (const t of xTicks(start, end, opts.tz)) {
-      el("line", { x1: X(t), x2: X(t), y1: m.t, y2: m.t + ih, stroke: "rgba(197,192,211,.07)" }, grid);
-      const txt = el("text", { x: X(t), y: H - 6, "text-anchor": "middle", fill: "rgba(236,235,242,.6)", "font-size": 10 }, grid);
-      txt.textContent = fmtTime(t, opts.tz, end - start);
+    // Schmale Diagramme: nur so viele Beschriftungen, wie nebeneinander passen
+    const ticks = xTicks(start, end, opts.tz);
+    const jeder = Math.max(1, Math.ceil(ticks.length / Math.max(1, Math.floor(iw / (end - start > 2 * 86400e3 ? 84 : 48)))));
+    for (const [i, t] of ticks.entries()) {
+      el("line", { x1: X(t), x2: X(t), y1: m.t, y2: m.t + ih, class: "gitter", opacity: .6 }, grid);
+      const txt = el("text", { x: X(t), y: H - 6, "text-anchor": "middle", class: "achse" }, grid);
+      txt.textContent = i % jeder ? "" : fmtTime(t, opts.tz, end - start);
     }
 
     // Bänder (Heizen, Fenster offen)
@@ -120,7 +123,7 @@
     for (const th of opts.thresholds || []) {
       if (th.y < lo || th.y > hi) continue;
       el("line", { x1: m.l, x2: W - m.r, y1: Y(th.y), y2: Y(th.y), stroke: th.color, "stroke-width": 1.2, "stroke-dasharray": "5 4", opacity: .9 }, svg);
-      const t = el("text", { x: W - m.r - 4, y: Y(th.y) - 4, "text-anchor": "end", fill: th.color, "font-size": 10, "font-weight": 600 }, svg);
+      const t = el("text", { x: W - m.r - 4, y: Y(th.y) - 4, "text-anchor": "end", fill: th.color, "font-weight": 600 }, svg);
       t.textContent = th.label || th.y;
     }
 
@@ -145,11 +148,11 @@
     // Markierungen (z. B. CO2-Spitzen)
     for (const mk of opts.markers || []) {
       if (mk.t < start || mk.t > end || mk.v == null) continue;
-      el("circle", { cx: X(mk.t), cy: Y(mk.v), r: 4, fill: mk.color, stroke: "#0F0C2A", "stroke-width": 1.5 }, svg);
+      el("circle", { cx: X(mk.t), cy: Y(mk.v), r: 4, fill: mk.color, stroke: "var(--surface)", "stroke-width": 2 }, svg);
     }
 
     // Tooltip
-    const cross = el("line", { y1: m.t, y2: m.t + ih, stroke: "rgba(236,235,242,.5)", "stroke-width": 1, visibility: "hidden" }, svg);
+    const cross = el("line", { y1: m.t, y2: m.t + ih, stroke: "var(--muted)", "stroke-width": 1, visibility: "hidden" }, svg);
     const hit = el("rect", { x: m.l, y: m.t, width: iw, height: ih, fill: "transparent" }, svg);
     const tip = document.createElement("div");
     tip.className = "tip"; tip.hidden = true; container.appendChild(tip);
@@ -183,7 +186,7 @@
 
   function legend(items) {
     return `<div class="chart-legend">${items.map(i =>
-      `<span><i class="${i.band ? "band" : ""}" style="background:${esc(i.color)}"></i>${esc(i.name)}</span>`).join("")}</div>`;
+      `<span><i class="${i.band ? "band" : i.dash ? "dash" : ""}" style="--f:${esc(i.color)};background:var(--f)"></i>${esc(i.name)}</span>`).join("")}</div>`;
   }
 
   window.KSCharts = { render, legend, valueAt };

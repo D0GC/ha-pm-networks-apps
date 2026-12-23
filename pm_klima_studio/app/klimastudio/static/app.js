@@ -7,7 +7,8 @@
   const DAY_SHORT = { monday: "Mo", tuesday: "Di", wednesday: "Mi", thursday: "Do", friday: "Fr", saturday: "Sa", sunday: "So" };
   const WEEKDAYS = DAYS.slice(0, 5), WEEKEND = DAYS.slice(5);
   const SNAP = 15, DAY_MIN = 1440, T_MIN = 5, T_MAX = 25;
-  const C = { auto: "#B885D6", heat: "#E8875A", off: "#827E96", heizt: "#F2B35C", cloud: "#ECEBF2", lavender: "#C5C0D3", purple: "#784295", ok: "#7FC8A9", warn: "#F2B35C", bad: "#E8875A", sky: "#8FB3E8" };
+  // Farben als CSS-Variablen (app.css), damit Diagramme beim Wechsel der Ansicht ohne Neuzeichnen folgen
+  const C = { ist: "var(--chart-1)", soll: "var(--chart-2)", heizt: "var(--chart-3)", fenster: "var(--info)", warn: "var(--warn)", bad: "var(--bad)" };
   const RANGE_LABEL = { "24h": "24 Stunden", "7d": "7 Tage", "30d": "30 Tage" };
 
   const S = {
@@ -92,7 +93,7 @@
     S.parts = parts;
     $("#toast").hidden = true;
     if (parts[1] && S.info && S.info.raeume.some(r => r.raum === parts[1])) S.raum = parts[1];
-    document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("active", a.dataset.tab === tab));
+    document.querySelectorAll("#tabs a").forEach(a => { a.classList.toggle("active", a.dataset.tab === tab); a.setAttribute("aria-selected", String(a.dataset.tab === tab)); });
     render();
   }
 
@@ -103,7 +104,7 @@
     const list = rooms().filter(filter || (() => true));
     if (!S.raum || !list.some(r => r.raum === S.raum)) S.raum = list.length ? list[0].raum : null;
     return `<div class="chips" id="roomchips">${list.map(r =>
-      `<button class="chip ${r.raum === S.raum ? "active" : ""}" data-raum="${esc(r.raum)}">${esc(r.name)}</button>`).join("")}</div>`;
+      `<button class="chip ${r.raum === S.raum ? "active" : ""}" aria-pressed="${r.raum === S.raum}" data-raum="${esc(r.raum)}">${esc(r.name)}</button>`).join("")}</div>`;
   }
   function bindRoomChips(main, onChange) {
     main.querySelectorAll("#roomchips .chip").forEach(b => b.addEventListener("click", () => {
@@ -116,7 +117,7 @@
   }
   function rangeChips() {
     return `<div class="chips" id="rangechips">${Object.keys(RANGE_LABEL).map(k =>
-      `<button class="chip ${k === S.bereich ? "active" : ""}" data-b="${k}">${RANGE_LABEL[k]}</button>`).join("")}</div>`;
+      `<button class="chip ${k === S.bereich ? "active" : ""}" aria-pressed="${k === S.bereich}" data-b="${k}">${RANGE_LABEL[k]}</button>`).join("")}</div>`;
   }
   function bindRangeChips(main) {
     main.querySelectorAll("#rangechips .chip").forEach(b => b.addEventListener("click", () => { S.bereich = b.dataset.b; render(); }));
@@ -161,6 +162,8 @@
     return parts.join(" · ");
   }
   const lvl = (v, warn, bad) => v == null ? "" : v >= bad ? "bad" : v >= warn ? "warn" : "ok";
+  // Stufe zusätzlich als Text für Vorlesehilfen (sichtbar ist das Symbol)
+  const stufe = (v, warn, bad) => { const k = lvl(v, warn, bad); return k ? `<span class="sr">${{ ok: "in Ordnung", warn: "erhöht", bad: "kritisch" }[k]}</span>` : ""; };
 
   // Betriebsart generisch: App-Modus (plan | hand | aus), Plan-Soll und Status aus /api/aktuell (app_modus, plan_soll, app_status), Thermostat-Modus klein
   const APP_MODUS = { plan: { cls: "auto", text: "Plan" }, hand: { cls: "heat", text: "Hand" }, aus: { cls: "off", text: "Aus" } };
@@ -227,23 +230,23 @@
       const r = c.raeume[a.raum] || {};
       const m = gen ? modeInfoGen(r) : modeInfo(r);
       const f = a.feuchte || {}, s = a.schimmel || {}, co = a.co2 || {}, w = a.fenster || {};
-      return `<article class="card glass">
+      return `<article class="card panel">
         <div class="room-head"><h3>${esc(a.name)}</h3><span class="mode ${esc(m.cls)}">${esc(m.text)}</span></div>
         <div class="temps"><span class="ist">${num(r.ist)} °C</span><span class="soll">Soll ${gen ? sollText(r) : r.soll == null ? "–" : num(r.soll) + " °C"}</span></div>
         <div class="grund">${esc(gen ? statusLineGen(r, a.raum) : statusLine(r))}</div>
         <div class="metrics">
           <div class="metric"><div class="lbl">Heizzeit</div><div class="val">${a.heizstunden == null ? "–" : num(a.heizstunden) + " h"}</div><div class="sub">${RANGE_LABEL[S.bereich]}</div></div>
-          <div class="metric ${lvl(r.feuchte, 60, 70)}"><div class="lbl">Feuchte</div><div class="val">${r.feuchte == null ? "–" : num(r.feuchte, 0) + " %"}</div><div class="sub">${f.stunden_70 ? num(f.stunden_70) + " h über 70 %" : "max " + num(f.max, 0) + " %"}</div></div>
-          ${a.schimmel || r.schimmel != null ? `<div class="metric ${lvl(r.schimmel, 70, 80)}"><div class="lbl">Schimmel</div><div class="val">${num(r.schimmel, 0)} %</div><div class="sub">max ${num(s.max, 0)} %</div></div>` : ""}
-          ${a.co2 ? `<div class="metric ${lvl(r.co2, 1000, 1400)}"><div class="lbl">CO2</div><div class="val">${num(r.co2, 0)}</div><div class="sub">${co.spitzen_1400 || 0}× über 1400</div></div>` : ""}
+          <div class="metric ${lvl(r.feuchte, 60, 70)}"><div class="lbl">Feuchte</div><div class="val">${r.feuchte == null ? "–" : num(r.feuchte, 0) + " %"}${stufe(r.feuchte, 60, 70)}</div><div class="sub">${f.stunden_70 ? num(f.stunden_70) + " h über 70 %" : "max " + num(f.max, 0) + " %"}</div></div>
+          ${a.schimmel || r.schimmel != null ? `<div class="metric ${lvl(r.schimmel, 70, 80)}"><div class="lbl">Schimmel</div><div class="val">${num(r.schimmel, 0)} %${stufe(r.schimmel, 70, 80)}</div><div class="sub">max ${num(s.max, 0)} %</div></div>` : ""}
+          ${a.co2 ? `<div class="metric ${lvl(r.co2, 1000, 1400)}"><div class="lbl">CO2</div><div class="val">${num(r.co2, 0)}${stufe(r.co2, 1000, 1400)}</div><div class="sub">${co.spitzen_1400 || 0}× über 1400</div></div>` : ""}
           ${a.fenster ? `<div class="metric ${r.fenster === "on" ? "warn" : ""}"><div class="lbl">Fenster</div><div class="val">${r.fenster === "on" ? "offen" : "zu"}</div><div class="sub">${num(w.offen_stunden)} h offen</div></div>` : ""}
         </div>
       </article>`;
     }).join("");
     main.innerHTML = `<div class="bar"><h2 class="grow">Übersicht</h2>${rangeChips()}</div>
       <div class="hero">
-        ${kann("empfehlungen_integration") ? `<section class="card glass"><div class="kicker">Empfehlungen der Integration</div><ul class="reco">${recos}</ul></section>` : betriebHtml(c.raeume || {}, !!c.sommerpause)}
-        <section class="card glass"><div class="kicker">Außen</div>
+        ${kann("empfehlungen_integration") ? `<section class="card panel"><div class="kicker">Empfehlungen der Integration</div><ul class="reco">${recos}</ul></section>` : betriebHtml(c.raeume || {}, !!c.sommerpause)}
+        <section class="card panel"><div class="kicker">Außen</div>
           <div class="temps"><span class="ist">${num(c.aussen.temperatur)} °C</span><span class="soll">${num(c.aussen.feuchte, 0)} % rF</span></div>
           <div class="grund">Nächster Wochenbericht: ${S.info.bericht.naechster ? fmtDate(Date.parse(S.info.bericht.naechster)) : "–"}</div>
         </section>
@@ -265,7 +268,7 @@
       : sommerpause ? "Sommerpause: Die Plananwendung ist pausiert, bis die Heizperiode wieder beginnt. Räume im Modus Hand bleiben unberührt."
       : "Klima Studio wendet die Heizpläne der Räume im Modus Plan an.";
     const extra = [hand.length ? `im Modus Hand: ${hand.join(", ")}` : "", timer.length ? `Boost/Überbrückung: ${timer.join(", ")}` : ""].filter(Boolean);
-    return `<section class="card glass"><div class="kicker">Betrieb</div>
+    return `<section class="card panel"><div class="kicker">Betrieb</div>
       <p class="m0">${esc(plan)}</p>
       ${liste.length ? `<p class="small muted">Plan ${anzahl("plan")} · Hand ${anzahl("hand")} · Aus ${anzahl("aus")}${extra.map(t => " · " + esc(t)).join("")}</p>` : ""}
     </section>`;
@@ -280,14 +283,8 @@
     for (const d of DAYS) o[d] = (tage[d] || []).map(b => [b.start, b.end, b.temp, JSON.stringify(b.extra || {})]).sort((a, b) => a[0] - b[0]);
     return o;
   }
-  function tempColor(t) {
-    if (t == null) return "linear-gradient(180deg,#9a96b0,#827E96)";
-    const k = Math.min(1, Math.max(0, (t - 15) / 8)); // 15 °C lavendel … 23 °C orange
-    const a = [184, 133, 214], b = [232, 135, 90];
-    const c = a.map((v, i) => Math.round(v + (b[i] - v) * k));
-    const c2 = c.map(v => Math.min(255, v + 22));
-    return `linear-gradient(180deg,rgb(${c2}),rgb(${c}))`;
-  }
+  // Lage auf der Temperaturskala: 0 = 15 °C, 1 = 23 °C (Farben --t-lo und --t-hi in app.css)
+  const tempAnteil = t => Math.min(1, Math.max(0, (t - 15) / 8)).toFixed(3);
 
   // false: der Lauf ist veraltet (Container abgehängt), S.plan bleibt unverändert.
   async function loadPlan(force, main) {
@@ -320,14 +317,14 @@
         <button class="btn primary" id="btn-save" ${dirty ? "" : "disabled"}>Speichern …</button>
       </div>
       <div class="editor">
-        <section class="week glass" id="week">
-          <div class="week-head"><div></div>${DAYS.map(d => `<div class="dayhead ${S.sel && S.sel.day === d ? "sel" : ""}" data-day="${d}"><span class="long">${DAY_LONG[d]}</span><span class="short">${DAY_SHORT[d]}</span></div>`).join("")}</div>
+        <section class="week panel" id="week">
+          <div class="week-head"><div></div>${DAYS.map(d => `<button type="button" class="dayhead ${S.sel && S.sel.day === d ? "sel" : ""}" data-day="${d}" aria-label="${DAY_LONG[d]}: Kopieren oder Leeren"><span class="long">${DAY_LONG[d]}</span><span class="short">${DAY_SHORT[d]}</span></button>`).join("")}</div>
           <div class="week-body">
             <div class="gutter">${Array.from({ length: 9 }, (_, i) => `<span style="top:${(i * 3 / 24) * 100}%">${String(i * 3).padStart(2, "0")}</span>`).join("")}</div>
             ${DAYS.map(d => `<div class="daycol" data-day="${d}"></div>`).join("")}
           </div>
         </section>
-        <aside class="side glass ${S.sel ? "" : "empty"}" id="side"></aside>
+        <aside class="side panel ${S.sel ? "" : "empty"}" id="side"></aside>
       </div>`;
     bindRoomChips(main, () => render());
     $("#btn-reload", main).addEventListener("click", async () => {
@@ -369,7 +366,7 @@
     div.className = "block" + (S.sel && !S.sel.neu && S.sel.day === day && S.sel.idx === idx ? " sel" : "");
     div.dataset.day = day; div.dataset.idx = idx;
     placeBlock(div, b);
-    div.style.background = tempColor(b.temp);
+    if (b.temp == null) div.classList.add("ohne"); else div.style.setProperty("--k", tempAnteil(b.temp));
     div.innerHTML = `<div class="handle h-top" data-h="top"></div><span class="t">${b.temp == null ? "–" : num(b.temp) + "°"}</span><span class="z">${hm(b.start)}–${hm(b.end)}</span><div class="handle h-bottom" data-h="bottom"></div>`;
     div.title = `${DAY_LONG[day]} ${hm(b.start)}–${hm(b.end)}, ${b.temp == null ? "ohne Temperatur" : num(b.temp) + " °C"}`;
     div.addEventListener("pointerdown", ev => startDrag(ev, div, day, idx));
@@ -470,7 +467,7 @@
       ev.preventDefault();
       const s0 = snap(minuteAt(col, ev.clientY));
       const ghost = document.createElement("div");
-      ghost.className = "block ghost"; ghost.style.background = tempColor(defaultTemp());
+      ghost.className = "block ghost"; ghost.style.setProperty("--k", tempAnteil(defaultTemp()));
       ghost.innerHTML = '<span class="t"></span><span class="z"></span>';
       col.appendChild(ghost);
       let range = [s0, s0 + 60], dragged = false;
@@ -523,7 +520,7 @@
 
   function drawSide(main) {
     const side = $("#side", main);
-    const legend = `<div class="legend"><span>15 °C</span><span class="scale" style="background:linear-gradient(90deg,#B885D6,#E8875A)"></span><span>23 °C</span></div>`;
+    const legend = `<div class="legend"><span>15 °C</span><span class="scale"></span><span>23 °C</span></div>`;
     const help = `<div class="help"><b>Maus:</b> auf freier Fläche ziehen legt einen Block an. <b>Touch:</b> freie Fläche antippen. Blöcke lassen sich verschieben, an den Kanten verlängern und antippen zum Bearbeiten. <b>Tagesname</b> öffnet Kopieren und Leeren.</div>`;
     if (!S.sel) {
       side.innerHTML = `<div class="kicker">${esc(S.plan.name || "")}</div><h3>Block wählen</h3><p class="small muted">${planHinweis()}</p>${legend}${help}`;
@@ -542,7 +539,7 @@
         <div class="stepper"><button type="button" id="t-minus" aria-label="0,5 Grad weniger">−</button><span class="v" id="t-val">${b.temp == null ? "–" : num(b.temp) + " °C"}</span><button type="button" id="t-plus" aria-label="0,5 Grad mehr">+</button></div></div>
       <div id="f-err"></div>
       <div class="actions">
-        ${isNew ? `<button class="btn ghost" id="b-cancel">Abbrechen</button><button class="btn primary" id="b-add">Anlegen</button>`
+        ${isNew ? `<button class="btn ghost" id="b-cancel">Abbrechen</button><button class="btn akzent" id="b-add">Anlegen</button>`
                 : `<button class="btn danger" id="b-del">Löschen</button><button class="btn ghost" id="b-close">Fertig</button>`}
       </div></div>${legend}`;
     const from = $("#f-from", side), to = $("#f-to", side);
@@ -691,34 +688,34 @@
       ["CO2-Spitzen", co ? `${co.spitzen_1000} / ${co.spitzen_1400}` : "–", co ? "über 1000 / 1400 ppm" : "kein CO2-Sensor"],
       ["Lüftungserfolg", l ? l.bewertung : "–", l ? `Ø −${num(l.feuchte_abfall_mittel)} % · −${num(l.co2_abfall_mittel, 0)} ppm` : ""],
     ];
-    const winBand = w ? [{ name: "Fenster offen", color: C.sky, items: w.intervalle, opacity: .16 }] : [];
+    const winBand = w ? [{ name: "Fenster offen", color: C.fenster, items: w.intervalle, opacity: .22 }] : [];
     main.innerHTML = `<div class="bar">${roomChips()}<span class="grow"></span>${rangeChips()}</div>
       ${a.hinweise && a.hinweise.length ? `<ul class="notes">${a.hinweise.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
-      <div class="stats-row">${stats.map(([k, v, sub]) => `<div class="stat glass"><div class="lbl">${esc(k)}</div><div class="val">${esc(v)}</div><div class="small muted">${esc(sub || "")}</div></div>`).join("")}</div>
+      <div class="stats-row">${stats.map(([k, v, sub]) => `<div class="stat panel"><div class="lbl">${esc(k)}</div><div class="val">${esc(v)}</div><div class="small muted">${esc(sub || "")}</div></div>`).join("")}</div>
       <div class="charts">
-        <section class="chart-card glass wide"><h3>Soll und Ist</h3>${KSCharts.legend([{ name: "Ist", color: C.cloud }, { name: "Soll", color: C.auto }, { name: "heizt", color: C.heizt, band: true }, ...(w ? [{ name: "Fenster offen", color: C.sky, band: true }] : [])])}<div id="c-temp" class="chart"></div></section>
-        <section class="chart-card glass"><h3>Luftfeuchte</h3>${KSCharts.legend([{ name: "Feuchte", color: C.lavender }, { name: "70 %", color: C.warn }, { name: "80 %", color: C.bad }])}<div id="c-hum" class="chart"></div></section>
-        ${!kann("schimmel") && !(s && s.verlauf) ? "" : `<section class="chart-card glass"><h3>Schimmelrisiko</h3>${KSCharts.legend([{ name: "Risiko", color: C.auto }, { name: "70 %", color: C.warn }, { name: "80 %", color: C.bad }])}<div id="c-mold" class="chart"></div></section>`}
-        <section class="chart-card glass wide"><h3>CO2</h3>${KSCharts.legend([{ name: "CO2", color: C.lavender }, { name: "1000 ppm", color: C.warn }, { name: "1400 ppm", color: C.bad }])}<div id="c-co2" class="chart"></div></section>
-        <section class="chart-card glass wide"><h3>Lüftungen</h3><div id="t-vent"></div></section>
+        <section class="chart-card panel wide"><h3>Soll und Ist</h3>${KSCharts.legend([{ name: "Ist", color: C.ist }, { name: "Soll", color: C.soll, dash: true }, { name: "heizt", color: C.heizt, band: true }, ...(w ? [{ name: "Fenster offen", color: C.fenster, band: true }] : [])])}<div id="c-temp" class="chart"></div></section>
+        <section class="chart-card panel"><h3>Luftfeuchte</h3>${KSCharts.legend([{ name: "Feuchte", color: C.ist }, { name: "70 %", color: C.warn, dash: true }, { name: "80 %", color: C.bad, dash: true }])}<div id="c-hum" class="chart"></div></section>
+        ${!kann("schimmel") && !(s && s.verlauf) ? "" : `<section class="chart-card panel"><h3>Schimmelrisiko</h3>${KSCharts.legend([{ name: "Risiko", color: C.ist }, { name: "70 %", color: C.warn, dash: true }, { name: "80 %", color: C.bad, dash: true }])}<div id="c-mold" class="chart"></div></section>`}
+        <section class="chart-card panel wide"><h3>CO2</h3>${KSCharts.legend([{ name: "CO2", color: C.ist }, { name: "1000 ppm", color: C.warn, dash: true }, { name: "1400 ppm", color: C.bad, dash: true }])}<div id="c-co2" class="chart"></div></section>
+        <section class="chart-card panel wide"><h3>Lüftungen</h3><div id="t-vent"></div></section>
       </div>`;
     bindRoomChips(main, () => render()); bindRangeChips(main);
     const base = { start, end, tz: tz() };
     const emptyNote = (id, text) => { const n = $(id, main); n.innerHTML = `<div class="empty">${text}</div>`; };
     const draw = () => {
       if (a.soll_ist) KSCharts.render($("#c-temp", main), Object.assign({}, base, { unit: "°C", label: "Soll und Ist", series: [
-        { name: "Soll", color: C.auto, data: a.soll_ist.soll, step: true, width: 2, dash: "6 3" },
-        { name: "Ist", color: C.cloud, data: a.soll_ist.ist, width: 2 }],
-        bands: [{ name: "heizt", color: C.heizt, items: a.soll_ist.heizt, opacity: .2 }, ...winBand] }));
+        { name: "Soll", color: C.soll, data: a.soll_ist.soll, step: true, width: 2, dash: "6 3" },
+        { name: "Ist", color: C.ist, data: a.soll_ist.ist, width: 2 }],
+        bands: [{ name: "heizt", color: C.heizt, items: a.soll_ist.heizt, opacity: .32 }, ...winBand] }));
       else emptyNote("#c-temp", "Keine Thermostatdaten.");
-      if (f && f.verlauf) KSCharts.render($("#c-hum", main), Object.assign({}, base, { unit: "%", yMin: 30, label: "Luftfeuchte", series: [{ name: "Feuchte", color: C.lavender, data: f.verlauf }],
+      if (f && f.verlauf) KSCharts.render($("#c-hum", main), Object.assign({}, base, { unit: "%", yMin: 30, label: "Luftfeuchte", series: [{ name: "Feuchte", color: C.ist, data: f.verlauf }],
         thresholds: [{ y: 70, color: C.warn, label: "70 %" }, { y: 80, color: C.bad, label: "80 %" }], bands: winBand }));
       else emptyNote("#c-hum", "Kein Feuchtesensor zugeordnet.");
       if (!$("#c-mold", main)) { /* generisch ohne Schimmeldaten: keine Karte */ }
-      else if (s && s.verlauf) KSCharts.render($("#c-mold", main), Object.assign({}, base, { unit: "%", label: "Schimmelrisiko", series: [{ name: "Risiko", color: C.auto, data: s.verlauf }],
+      else if (s && s.verlauf) KSCharts.render($("#c-mold", main), Object.assign({}, base, { unit: "%", label: "Schimmelrisiko", series: [{ name: "Risiko", color: C.ist, data: s.verlauf }],
         thresholds: [{ y: 70, color: C.warn, label: "70 %" }, { y: 80, color: C.bad, label: "80 %" }] }));
       else emptyNote("#c-mold", "Kein Schimmelrisiko-Sensor.");
-      if (co && co.verlauf) KSCharts.render($("#c-co2", main), Object.assign({}, base, { unit: "ppm", digits: 0, label: "CO2", yMin: 400, series: [{ name: "CO2", color: C.lavender, data: co.verlauf }],
+      if (co && co.verlauf) KSCharts.render($("#c-co2", main), Object.assign({}, base, { unit: "ppm", digits: 0, label: "CO2", yMin: 400, series: [{ name: "CO2", color: C.ist, data: co.verlauf }],
         thresholds: [{ y: 1000, color: C.warn, label: "1000 ppm" }, { y: 1400, color: C.bad, label: "1400 ppm" }], bands: winBand,
         markers: (co.episoden || []).map(e => ({ t: e.start, v: e.max, color: e.max > 1400 ? C.bad : C.warn })) }));
       else emptyNote("#c-co2", "Kein CO2-Sensor zugeordnet.");
@@ -746,11 +743,11 @@
         <button class="btn primary" id="r-new">Bericht jetzt erstellen</button></div>
       <p class="small muted">Automatisch jeden ${esc(b.tag.charAt(0).toUpperCase() + b.tag.slice(1))} um ${esc(b.uhrzeit)} Uhr. Push: ${b.notify.length ? esc(b.notify.join(", ")) : "nicht eingerichtet"}. Archiviert werden die letzten 12 Berichte.</p>
       <div class="reports">
-        <nav class="rep-list glass">${list.length ? list.map(r => `<button class="rep-item ${r.id === cur ? "active" : ""}" data-id="${esc(r.id)}">
+        <nav class="rep-list panel">${list.length ? list.map(r => `<button class="rep-item ${r.id === cur ? "active" : ""}" data-id="${esc(r.id)}">
           <div class="d">${fmtDate(Date.parse(r.erstellt))}</div>
           <div class="small muted">${r.anlass === "manuell" ? "manuell" : "planmäßig"}${r.auffaellig ? ` · ${esc(r.auffaellig)} Auffälligkeit(en)` : ""}${(r.push || []).length ? " · Push" : ""}</div></button>`).join("")
           : '<div class="empty small">Noch kein Bericht vorhanden.</div>'}</nav>
-        <article class="rep-view glass" id="rep-view"><div class="muted">Bericht wählen.</div></article>
+        <article class="rep-view panel" id="rep-view"><div class="muted">Bericht wählen.</div></article>
       </div>`;
     $("#r-new", main).addEventListener("click", async () => {
       const btn = $("#r-new", main); btn.disabled = true; btn.textContent = "Wird erstellt …";
@@ -778,7 +775,7 @@
       <section><h3>Heizstunden</h3><table class="plain"><thead><tr><th>Raum</th><th>Heizzeit</th><th>Feuchte max</th>${mold ? "<th>Schimmel max</th>" : ""}<th>CO2 max</th><th>Fenster offen</th></tr></thead><tbody>
         ${r.raeume.map(x => `<tr><td>${esc(x.name)}</td><td>${x.heizstunden == null ? "–" : num(x.heizstunden) + " h"}</td><td>${num(x.feuchte_max, 0)} %</td>${mold ? `<td>${x.schimmel_max == null ? "–" : num(x.schimmel_max, 0) + " %"}</td>` : ""}<td>${x.co2_max == null ? "–" : num(x.co2_max, 0) + " ppm"}</td><td>${x.fenster_offen_stunden == null ? "–" : num(x.fenster_offen_stunden) + " h"}</td></tr>`).join("")}
       </tbody></table></section>
-      <section><h3>Auffällige Räume</h3>${r.auffaellig.length ? `<ul>${r.auffaellig.map(x => `<li>${esc(x.text)}</li>`).join("")}</ul>` : '<p class="muted">Keine. ${mold ? "Feuchte, Schimmelrisiko und CO2" : "Feuchte und CO2"} blieben im Rahmen.</p>'}</section>
+      <section><h3>Auffällige Räume</h3>${r.auffaellig.length ? `<ul>${r.auffaellig.map(x => `<li>${esc(x.text)}</li>`).join("")}</ul>` : `<p class="muted">Keine. ${mold ? "Feuchte, Schimmelrisiko und CO2" : "Feuchte und CO2"} blieben im Rahmen.</p>`}</section>
       <section><h3>Längste offene Fenster</h3>${r.fenster_laengste.length ? `<ul>${r.fenster_laengste.map(x => `<li>${esc(x.name)}: ${num(x.dauer_min, 0)} min ab ${fmtDate(x.start)}</li>`).join("")}</ul>` : '<p class="muted">Keine Öffnungen erfasst.</p>'}</section>
       <section><h3>Empfehlungen</h3><ul>${r.empfehlungen.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>
       <p class="muted">${esc(r.schluss)}</p>
@@ -813,5 +810,10 @@
     window.addEventListener("beforeunload", e => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
     route();
   }
+  // Höhe des Kopfs für die mitlaufende Tageszeile im Heizplan (mobil zweizeilige Navigation)
+  const kopf = $(".top");
+  const kopfHoehe = () => document.documentElement.style.setProperty("--kopf", kopf.offsetHeight + "px");
+  kopfHoehe();
+  if (window.ResizeObserver) new ResizeObserver(kopfHoehe).observe(kopf); else window.addEventListener("resize", kopfHoehe);
   boot();
 })();

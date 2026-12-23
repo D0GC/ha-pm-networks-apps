@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import ipaddress
+import re
+from pathlib import Path
 
 import pytest
 
@@ -114,7 +116,7 @@ async def test_steuerung_survives_heizperiode_error(app_client, studio, monkeypa
 
 
 async def test_static_assets_have_no_external_hosts(app_client):
-    for path in ("/static/app.js", "/static/charts.js", "/static/app.css"):
+    for path in ("/static/theme.js", "/static/app.js", "/static/charts.js", "/static/app.css"):
         resp = await app_client.get(path)
         body = await resp.text()
         assert resp.status == 200
@@ -124,13 +126,13 @@ async def test_static_assets_have_no_external_hosts(app_client):
 
 async def test_index_references_versioned_assets(app_client):
     html = await (await app_client.get("/")).text()
-    for name in ("app.css", "charts.js", "app.js", "steuerung.js", "coach.js"):
+    for name in ("theme.js", "app.css", "charts.js", "app.js", "steuerung.js", "coach.js"):
         assert f'"static/{__version__}/{name}"' in html, name
     assert "?v=" not in html
 
 
 @pytest.mark.parametrize("version", [__version__, "1.0.1"])
-@pytest.mark.parametrize("name", ["app.js", "steuerung.js", "coach.js", "charts.js", "app.css"])
+@pytest.mark.parametrize("name", ["theme.js", "app.js", "steuerung.js", "coach.js", "charts.js", "app.css"])
 async def test_versioned_assets_no_cache(app_client, version, name):
     resp = await app_client.get(f"/static/{version}/{name}")
     assert resp.status == 200
@@ -485,3 +487,20 @@ async def test_panel_schluessel():
         pass
     else:
         raise AssertionError("ohne Option darf nichts durch")
+
+
+def test_versionen_stimmen_ueberein():
+    """config.yaml, Paket und pyproject.toml tragen dieselbe Version (sie steht auch im Pfad der Oberfläche)."""
+    wurzel = Path(__file__).resolve().parents[1]
+    config = re.search(r'^version: "(.+)"$', (wurzel / "pm_klima_studio" / "config.yaml").read_text("utf-8"), re.M)
+    projekt = re.search(r'^version = "(.+)"$', (wurzel / "pyproject.toml").read_text("utf-8"), re.M)
+    assert config is not None
+    assert projekt is not None
+    assert config[1] == projekt[1] == __version__
+
+
+def test_symbole_der_oberflaeche_vorhanden():
+    static = Path(__file__).resolve().parents[1] / "pm_klima_studio" / "app" / "klimastudio" / "static"
+    dateien = re.findall(r'url\("([^"]+)"\)', (static / "app.css").read_text("utf-8"))
+    assert any(d.startswith("img/sym_") for d in dateien)
+    assert [d for d in dateien if not (static / d).is_file()] == []

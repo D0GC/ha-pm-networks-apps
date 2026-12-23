@@ -2,6 +2,49 @@
 
 Ab 2026.12.1 folgen die Versionen dem Kalenderschema `JJJJ.MM.N` wie PM Klima.
 
+## 2026.12.3 – 2026-12-23
+
+Klima Studio folgt dem überarbeiteten Gestaltungsleitfaden von PM Networks („Twilight Edition“ 1.1). Die Oberfläche ist
+ruhiger, besser lesbar und erstmals auch hell. Funktionen, Optionen und gespeicherte Daten bleiben unverändert.
+
+### Neu
+
+- **Helle Ansicht.** Bisher gab es nur die dunkle Oberfläche. Klima Studio folgt nun automatisch dem hellen oder
+  dunklen Design von Home Assistant, eingebettet in PM Panel Studio dem Panel und sonst der Einstellung des Geräts.
+- **Auswahl „Ansicht“** unten auf jeder Seite: Automatisch, Hell oder Dunkel. Die Wahl gilt je Gerät und Browser, damit
+  zum Beispiel ein Wandtablet dunkel bleibt, während der PC hell arbeitet.
+- **Symbole für Zustände.** Betriebsart („Auto“, „Hand“, „Aus“, „heizt“), Messwerte (in Ordnung, erhöht, kritisch) und
+  Hinweise tragen ein Symbol. Zustände sind damit auch ohne Farbsehen zu unterscheiden.
+- **Laufbalken bei der KI-Analyse** statt des kleinen drehenden Rings. Er zeigt deutlicher, dass die Auswertung noch läuft.
+
+### Geändert
+
+- **Farben und Kontrast.** Texte, Linien und Symbole verwenden auf Dunkel den helleren Akzent „Twilight Hell“, auf Hell
+  „Twilight Purple“. Hinter Tabellen, Formularen und Diagrammen liegt eine ruhige Fläche statt des Farbverlaufs, Karten
+  haben eine Kontur statt Schatten und Unschärfe.
+- **Größere Schrift und Bedienflächen.** Fließtext und Beschriftungen sind größer, Überschriften klarer abgestuft.
+  Schaltflächen, Auswahlfelder und Reiter sind mindestens 44 Pixel hoch und auf Tablets leichter zu treffen.
+- **Schaltflächen.** Der Farbverlauf kennzeichnet nur noch die wichtigste Aktion einer Ansicht. Weitere Aktionen wie
+  „Anwenden“ in den Raumkarten erscheinen als Kontur, gesperrte Schaltflächen gestrichelt.
+- **Heizplan.** Die Temperatur der Blöcke zeigt eine Lila-Skala statt des Verlaufs von Lila nach Orange. Die Legende
+  daneben bleibt, die Temperatur steht weiterhin in jedem Block.
+- **Diagramme.** Datenreihen verwenden die Diagrammfarben der Marke, das Soll ist gestrichelt. Gelb und Rot stehen nur
+  noch für Grenzwerte. Die Tagesmittel der Heizperiode sind einfarbig; ihre Lage zeigen die beiden Grenzlinien. Auf
+  schmalen Bildschirmen überlappen die Zeitangaben nicht mehr.
+- **Symbol und Logo der App** sowie alle Bilder der Anleitung sind erneuert.
+
+### Behoben
+
+- Im Wochenbericht ohne auffällige Räume stand an einer Stelle Programmtext statt des Satzes „… blieben im Rahmen.“
+- Die Fußzeile nannte bei Version 2026.12.2 noch 2026.12.1. Ein Test vergleicht die Angaben nun.
+
+### Hinweise zum Update
+
+- Es sind keine Schritte nötig. Optionen, Heizpläne und Berichte bleiben erhalten.
+- Nutzen Sie Home Assistant im hellen Design, erscheint Klima Studio nach dem Update hell. Wer die dunkle Ansicht
+  behalten möchte, wählt unten auf der Seite unter „Ansicht“ den Eintrag „Dunkel“.
+- Zeigt der Browser noch die alte Oberfläche, genügt einmaliges Neuladen der Seite.
+
 ## 2026.12.2 – 2026-12-01
 
 Klima Studio kommt ohne Vorbelegung aus einer bestimmten Wohnung aus. Optionen, die bisher mit festen Entitäten

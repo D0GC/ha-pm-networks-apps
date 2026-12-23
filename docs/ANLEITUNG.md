@@ -1,6 +1,6 @@
 <p align="center"><img src="images/banner.png" alt="PM Klima Studio" width="100%"></p>
 
-# Anleitung: PM Klima Studio 1.2.0
+# Anleitung: PM Klima Studio 2026.12.3
 
 Diese Anleitung führt Schritt für Schritt durch Installation, Einrichtung und Bedienung. Sie gilt für beide
 Betriebsarten. Abschnitte, die nur für eine Betriebsart gelten, sind entsprechend gekennzeichnet.
@@ -527,6 +527,12 @@ Soll, Ist und Fensterzeiten stammen aus der Recorder-Historie (Standard 10 Tage)
 entsprechend gekennzeichnet.
 
 ![Reiter Auswertung mit Soll/Ist, Feuchte, Schimmelrisiko und CO2](images/pm-auswertung.webp)
+
+### Helle und dunkle Ansicht
+
+Klima Studio zeigt eine helle und eine dunkle Ansicht. **Automatisch** folgt dem Design von Home Assistant, eingebettet
+in PM Panel Studio dem Panel und sonst der Einstellung des Geräts. Unten auf jeder Seite lässt sich unter **Ansicht**
+fest **Hell** oder **Dunkel** wählen. Die Wahl gilt für das jeweilige Gerät und den jeweiligen Browser.
 
 ## Klima-Coach und KI
 
