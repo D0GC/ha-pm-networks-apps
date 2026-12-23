@@ -496,6 +496,12 @@ Der Reiter **Auswertung** zeigt je Raum:
 Soll, Ist und Fensterzeiten stammen aus der Recorder-Historie (Standard 10 Tage). Längere Zeiträume werden
 entsprechend gekennzeichnet.
 
+### Helle und dunkle Ansicht
+
+Klima Studio zeigt eine helle und eine dunkle Ansicht. **Automatisch** folgt dem Design von Home Assistant, eingebettet
+in PM Panel Studio dem Panel und sonst der Einstellung des Geräts. Unten auf jeder Seite lässt sich unter **Ansicht**
+fest **Hell** oder **Dunkel** wählen. Die Wahl gilt für das jeweilige Gerät und den jeweiligen Browser.
+
 ## Klima-Coach und KI
 
 ![Reiter Coach mit lokalen Hinweisen und KI-Ergebnis](https://raw.githubusercontent.com/D0GC/ha-pm-networks-apps/main/docs/images/gen-coach.webp)

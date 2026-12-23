@@ -44,12 +44,12 @@
       <section class="co-sec"><h3 class="sec-title">Aktuelle Hinweise</h3>
         <p class="small muted">Lokal ausgewertet aus den Daten Ihres Zuhauses. Es werden keine Daten übertragen.</p>
         <div class="tip-list" id="co-tipps">${tipps.length ? tipps.map(t => tippHtml(t, true)).join("")
-          : '<div class="empty glass card">Derzeit liegen keine Hinweise vor.</div>'}</div></section>
+          : '<div class="empty panel card">Derzeit liegen keine Hinweise vor.</div>'}</div></section>
       ${A().kann("empfehlungen_integration") ? `<section class="co-sec"><h3 class="sec-title">Hinweise der Integration</h3>
-        <div class="card glass">${integ.length ? `<ul class="reco">${integ.map(integHtml).join("")}</ul>`
+        <div class="card panel">${integ.length ? `<ul class="reco">${integ.map(integHtml).join("")}</ul>`
           : '<p class="muted m0">Die Integration meldet derzeit keine Empfehlungen.</p>'}</div></section>` : ""}
       <section class="co-sec"><h3 class="sec-title">KI-Coach</h3>
-        <div class="card glass ki-card">
+        <div class="card panel ki-card">
           <p class="m0">Auf Wunsch wertet ein KI-Dienst den aktuellen Lagebericht aus und ergänzt die lokalen Hinweise. Vorschläge werden nie automatisch ausgeführt.</p>
           <p class="small muted m0">KI-Dienst: ${esc(kiEntitaet() || "nicht festgelegt")}</p>
           <div class="ki-actions"><button class="linkbtn" id="ki-was">Was wird übermittelt?</button><span class="grow"></span>
@@ -76,14 +76,14 @@
     const mt = t.massnahme && t.massnahme.typ;
     const uebernehmen = mt === "heizplan" || mt === "steuerung";
     const meta = [PRIO[p], THEMA[t.thema] || t.thema, raum].filter(Boolean);
-    return `<article class="tip glass p${p}" data-id="${esc(t.id || "")}">
+    return `<article class="tip panel p${p}" data-id="${esc(t.id || "")}">
       <div class="tip-meta">${meta.map(x => `<span>${esc(x)}</span>`).join("")}</div>
       <h4>${esc(t.titel)}</h4>
       <p class="m0">${esc(t.text)}</p>
       ${t.begruendung ? `<details><summary>Begründung</summary><p class="small muted m0">${esc(t.begruendung)}</p></details>` : ""}
       ${massnahmeText(t.massnahme)}
       <div class="tip-actions">
-        ${uebernehmen ? `<button class="btn primary" data-act="uebernehmen">Übernehmen</button>` : ""}
+        ${uebernehmen ? `<button class="btn akzent" data-act="uebernehmen">Übernehmen</button>` : ""}
         ${lokal ? `<button class="btn" data-act="erledigt">Erledigt</button><button class="btn ghost" data-act="ausblenden">7 Tage ausblenden</button>` : ""}
       </div></article>`;
   }
@@ -140,7 +140,7 @@
       st.data.tipps = (st.data.tipps || []).filter(x => x.id !== t.id);
       el.remove();
       const box = $v("#co-tipps");
-      if (box && !box.querySelector(".tip")) box.innerHTML = '<div class="empty glass card">Derzeit liegen keine Hinweise vor.</div>';
+      if (box && !box.querySelector(".tip")) box.innerHTML = '<div class="empty panel card">Derzeit liegen keine Hinweise vor.</div>';
       A().toast(aktion === "ausblenden" ? "Der Hinweis wird 7 Tage lang ausgeblendet." : "Als erledigt vermerkt.");
     } catch (e) {
       A().toast(e.message, true);
@@ -197,7 +197,7 @@
     const btn = $v("#ki-start");
     btn.disabled = !!st.lauf;
     btn.textContent = st.lauf ? "Analyse läuft …" : "Analyse anfordern";
-    z.innerHTML = st.lauf ? `<div class="infobox small"><span class="spinner" aria-hidden="true"></span>Die Auswertung kann bis zu drei Minuten dauern. Sie können den Reiter währenddessen verlassen.</div>`
+    z.innerHTML = st.lauf ? `<div class="infobox small">Die Auswertung kann bis zu drei Minuten dauern. Sie können den Reiter währenddessen verlassen.<div class="fortschritt" role="progressbar" aria-label="KI-Analyse läuft"><i></i></div></div>`
       : st.ergebnisFehler ? `<div class="errbox small">${esc(st.ergebnisFehler)}</div>`
       : st.hinweis ? `<div class="infobox small">${esc(st.hinweis)}</div>` : "";
     zeichneErgebnis();
@@ -211,7 +211,7 @@
     if (!r) { box.innerHTML = ""; return; }
     const tipps = (r.tipps || []).slice().sort((a, b) => (a.prioritaet || 3) - (b.prioritaet || 3));
     const kopf = `<div class="small muted">${fmtIso(r.erstellt)} · ${esc(r.entitaet || "")}${r.dauer_s != null ? ` · ${esc(A().num(r.dauer_s, 0))} s` : ""}</div>`;
-    box.innerHTML = `<div class="card glass ki-result">
+    box.innerHTML = `<div class="card panel ki-result">
         <div class="kicker">Ergebnis der KI-Auswertung</div>${kopf}
         ${r.fehler ? `<div class="errbox small">${esc(r.fehler)}</div>` : ""}
         ${r.zusammenfassung ? `<p class="ki-sum">${esc(r.zusammenfassung)}</p>` : ""}
@@ -226,7 +226,7 @@
     if (!box) return;
     const v = st.verlauf || [];
     if (!v.length) { box.innerHTML = ""; return; }
-    box.innerHTML = `<h3 class="sec-title">Frühere Auswertungen</h3><nav class="rep-list glass">${v.map(x =>
+    box.innerHTML = `<h3 class="sec-title">Frühere Auswertungen</h3><nav class="rep-list panel">${v.map(x =>
       `<button class="rep-item ${st.ergebnis && st.ergebnis.id === x.id ? "active" : ""}" data-id="${esc(x.id)}">
         <div class="d">${fmtIso(x.erstellt)}</div>
         <div class="small muted ellip">${x.fehler ? "Fehler: " + esc(x.fehler) : `${esc(A().num(x.anzahl_tipps || 0, 0))} Tipps · ${esc(x.zusammenfassung || "")}`}</div></button>`).join("")}</nav>`;

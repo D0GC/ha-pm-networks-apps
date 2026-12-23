@@ -166,8 +166,8 @@
         <button class="btn ghost" id="ctl-reload">Aktualisieren</button></div>
       ${integ.aktiv === false ? `<div class="errbox">Die Integration ist pausiert. Steuerbefehle werden nicht an die Thermostate weitergegeben.</div>` : ""}
       ${integ.gesperrt ? `<div class="warnbox small">Die Integration sperrt derzeit das Heizen${integ.beschreibung ? ": " + esc(integ.beschreibung) : "."}</div>` : ""}
-      <section class="card glass hp-card" id="hp-card">${hpHtml(d.heizperiode, raeume)}</section>
-      <div class="ctl-grid">${raeume.map(([slug, r]) => `<article class="card glass ctl-card" data-raum="${esc(slug)}">${cardHtml(slug, r)}</article>`).join("")
+      <section class="card panel hp-card" id="hp-card">${hpHtml(d.heizperiode, raeume)}</section>
+      <div class="ctl-grid">${raeume.map(([slug, r]) => `<article class="card panel ctl-card" data-raum="${esc(slug)}">${cardHtml(slug, r)}</article>`).join("")
         || '<div class="empty">Keine Räume erkannt.</div>'}</div>
       <p class="small muted">${gen() ? "Klima Studio schaltet die Thermostate direkt über Home Assistant. Der Modus Plan wendet den Heizplan des Raums an, im Modus Hand bleibt die Temperatur, bis Sie sie ändern."
         : "Alle Befehle laufen über die Integration PM Klima. Klima Studio schaltet die Thermostate nicht selbst."}</p>`;
@@ -184,7 +184,7 @@
   function hpHtml(hp, raeume) {
     if (!hp) return `<div class="kicker">Heizperiode</div><p class="muted">Der Status der Heizperiode ist derzeit nicht verfügbar. Die Raumsteuerung ist davon nicht betroffen.</p>`;
     const zustand = hp.aktiv === true ? "Heizperiode aktiv" : hp.aktiv === false ? "Sommerbetrieb" : "Zustand unbekannt";
-    const zcls = hp.aktiv === true ? "heat" : hp.aktiv === false ? "auto" : "off";
+    const zcls = hp.aktiv === true ? "saison" : hp.aktiv === false ? "sommer" : "off";
     const e = hp.entscheidung || {};
     if (gen() || hp.intern) return hpHtmlGen(hp, raeume, zustand, zcls, e);
     const anleitung = `Einstellungen → Geräte &amp; Dienste → PM Klima → Konfigurieren → Schritt „Sperre“ → Freigabe-Entität: <b>${esc(hp.entitaet)}</b>. ${esc(WARN_VERKNUEPFEN)}`;
@@ -237,14 +237,14 @@
           <dt>Nächste Prüfung</dt><dd>${fmtZeit(hp.naechste_pruefung)}</dd>
         </dl>
         <figure class="hp-chart">${balken(hp)}<figcaption class="chart-legend">
-          <span><i style="background:#F2B35C"></i>Heizgrenze ${grad(hp.heizgrenze)}</span>
-          <span><i class="dash"></i>Ende ab ${grad(hp.heizgrenze != null ? hp.heizgrenze + (hp.hysterese || 0) : null)}</span></figcaption></figure>
+          <span><i style="background:var(--text)"></i>Heizgrenze ${grad(hp.heizgrenze)}</span>
+          <span><i class="dash" style="--f:var(--text)"></i>Ende ab ${grad(hp.heizgrenze != null ? hp.heizgrenze + (hp.hysterese || 0) : null)}</span></figcaption></figure>
       </div>
       <details class="hp-set" id="hp-set" ${st.hpOffen ? "open" : ""}><summary>Einstellungen der Automatik</summary>
         <div class="fields">${Object.keys(HP_GRENZEN).map(feld).join("")}</div>
         <p class="small muted">Die Heizperiode beginnt, wenn die Tagesmittel der letzten Tage (Tage bis Beginn) alle unter der Heizgrenze liegen.
           Sie endet, wenn die Tagesmittel der letzten Tage (Tage bis Ende) alle mindestens Heizgrenze plus Hysterese erreichen.</p>
-        <div class="actions left"><button class="btn primary" id="hp-save">Speichern</button><button class="btn ghost" id="hp-reset">Zurücksetzen</button></div>
+        <div class="actions left"><button class="btn akzent" id="hp-save">Speichern</button><button class="btn ghost" id="hp-reset">Zurücksetzen</button></div>
       </details>`;
   }
 
@@ -289,8 +289,8 @@
           <dt>Nächste Prüfung</dt><dd>${fmtZeit(hp.naechste_pruefung)}</dd>
         </dl>
         <figure class="hp-chart">${balken(hp)}<figcaption class="chart-legend">
-          <span><i style="background:#F2B35C"></i>Heizgrenze ${grad(hp.heizgrenze)}</span>
-          <span><i class="dash"></i>Ende ab ${grad(hp.heizgrenze != null ? hp.heizgrenze + (hp.hysterese || 0) : null)}</span></figcaption></figure>
+          <span><i style="background:var(--text)"></i>Heizgrenze ${grad(hp.heizgrenze)}</span>
+          <span><i class="dash" style="--f:var(--text)"></i>Ende ab ${grad(hp.heizgrenze != null ? hp.heizgrenze + (hp.hysterese || 0) : null)}</span></figcaption></figure>
       </div>
       ${spiegelHilfe}
       ${hpEinstellungen(hp)}`;
@@ -306,7 +306,7 @@
         <div class="fields">${Object.keys(HP_GRENZEN).map(feld).join("")}</div>
         <p class="small muted">Die Heizperiode beginnt, wenn die Tagesmittel der letzten Tage (Tage bis Beginn) alle unter der Heizgrenze liegen.
           Sie endet, wenn die Tagesmittel der letzten Tage (Tage bis Ende) alle mindestens Heizgrenze plus Hysterese erreichen.</p>
-        <div class="actions left"><button class="btn primary" id="hp-save">Speichern</button><button class="btn ghost" id="hp-reset">Zurücksetzen</button></div>
+        <div class="actions left"><button class="btn akzent" id="hp-save">Speichern</button><button class="btn ghost" id="hp-reset">Zurücksetzen</button></div>
       </details>`;
   }
 
@@ -323,25 +323,26 @@
     const bw = iw / werte.length;
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tagesmittel der Außentemperatur, letzte ${werte.length} Tage">`;
     for (let v = lo; v <= hi; v += 5) {
-      s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="rgba(197,192,211,.12)"/>`;
-      s += `<text x="${m.l - 5}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" fill="rgba(236,235,242,.6)" font-size="10">${v}</text>`;
+      s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gitter"/>`;
+      s += `<text x="${m.l - 5}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" class="achse" font-size="10">${v}</text>`;
     }
     werte.forEach((w, i) => {
       const x = m.l + i * bw + bw * 0.18, bwi = bw * 0.64;
       const tag = new Intl.DateTimeFormat("de-DE", { weekday: "short", timeZone: "UTC" }).format(new Date(w.datum + "T12:00:00Z")).replace(".", "");
-      s += `<text x="${(x + bwi / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="rgba(236,235,242,.6)" font-size="10">${esc(tag)}</text>`;
+      s += `<text x="${(x + bwi / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="achse" font-size="10">${esc(tag)}</text>`;
       if (w.mittel == null) {
-        s += `<text x="${(x + bwi / 2).toFixed(1)}" y="${(Y(lo) - 4).toFixed(1)}" text-anchor="middle" fill="rgba(236,235,242,.45)" font-size="10">–</text>`;
+        s += `<text x="${(x + bwi / 2).toFixed(1)}" y="${(Y(lo) - 4).toFixed(1)}" text-anchor="middle" class="achse" font-size="10">–</text>`;
         return;
       }
-      const farbe = gr != null && w.mittel < gr ? "#E8875A" : ende != null && w.mittel >= ende ? "#7FC8A9" : "#B885D6";
       const y0 = Y(Math.max(0, lo)), y1 = Y(w.mittel);
       const top = Math.min(y0, y1), h = Math.max(1.5, Math.abs(y0 - y1));
-      s += `<rect x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${bwi.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${farbe}" opacity=".85"><title>${esc(w.datum)}: ${esc(num(w.mittel))} °C</title></rect>`;
-      s += `<text x="${(x + bwi / 2).toFixed(1)}" y="${(Math.min(y1, y0) - 4).toFixed(1)}" text-anchor="middle" fill="#ECEBF2" font-size="9.5" font-weight="600">${esc(num(w.mittel))}</text>`;
+      s += `<rect x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${bwi.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--chart-1)"><title>${esc(w.datum)}: ${esc(num(w.mittel))} °C</title></rect>`;
+      const innen = h >= 14; // sonst über dem Balken
+      const yZahl = !innen ? Math.min(y1, y0) - 4 : y1 <= y0 ? y0 - 4 : y0 + 11;
+      s += `<text x="${(x + bwi / 2).toFixed(1)}" y="${yZahl.toFixed(1)}" text-anchor="middle" class="${innen ? "zahl innen" : "zahl"}" font-size="10" font-weight="600">${esc(num(w.mittel))}</text>`;
     });
-    if (gr != null) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(gr).toFixed(1)}" y2="${Y(gr).toFixed(1)}" stroke="#F2B35C" stroke-width="1.5"/>`;
-    if (ende != null && ende !== gr) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(ende).toFixed(1)}" y2="${Y(ende).toFixed(1)}" stroke="#F2B35C" stroke-width="1.2" stroke-dasharray="5 4" opacity=".8"/>`;
+    if (gr != null) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(gr).toFixed(1)}" y2="${Y(gr).toFixed(1)}" stroke="var(--text)" stroke-width="1.5"/>`;
+    if (ende != null && ende !== gr) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(ende).toFixed(1)}" y2="${Y(ende).toFixed(1)}" stroke="var(--text)" stroke-width="1.2" stroke-dasharray="5 4" opacity=".8"/>`;
     return s + "</svg>";
   }
 
@@ -476,11 +477,11 @@
       if (c.dauer != null && !dauern.some(x => x.wert === c.dauer)) dauern.splice(3, 0, { key: String(c.dauer), wert: c.dauer, label: dauerText(c.dauer) });
       teil = `<div class="ctl-block ${c.fokus === "overlay" ? "hl" : ""}"><div class="lbl">Vorübergehend ändern</div>
         <div class="ctl-row">${stepper("ov", c.temp)}
-        <button class="btn primary" data-a="overlay">Anwenden</button></div>
-        <div class="chips small-chips" data-dauer>${dauern.map(x => `<button type="button" class="chip ${x.wert === c.dauer ? "active" : ""}" data-d="${x.wert == null ? "" : x.wert}">${esc(x.label)}</button>`).join("")}</div></div>`;
+        <button class="btn akzent" data-a="overlay">Anwenden</button></div>
+        <div class="chips small-chips" data-dauer>${dauern.map(x => `<button type="button" class="chip ${x.wert === c.dauer ? "active" : ""}" aria-pressed="${x.wert === c.dauer}" data-d="${x.wert == null ? "" : x.wert}">${esc(x.label)}</button>`).join("")}</div></div>`;
     } else if (r.modus === "heat") {
       teil = `<div class="ctl-block ${c.fokus === "overlay" ? "hl" : ""}"><div class="lbl">Handwert</div>
-        <div class="ctl-row">${stepper("hand", c.hand)}<button class="btn primary" data-a="temperatur">Übernehmen</button></div></div>`;
+        <div class="ctl-row">${stepper("hand", c.hand)}<button class="btn akzent" data-a="temperatur">Übernehmen</button></div></div>`;
     } else if (r.modus === "off") {
       teil = `<p class="small muted m0">Der Raum ist ausgeschaltet. Ein Boost heizt trotzdem für die gewählte Dauer.</p>`;
     }
@@ -527,8 +528,8 @@
     if (c.dauer != null && !dauern.some(x => x.wert === c.dauer)) dauern.splice(3, 0, { key: String(c.dauer), wert: c.dauer, label: dauerText(c.dauer) });
     return `<div class="ctl-block ${c.fokus === "overlay" ? "hl" : ""}"><div class="lbl">Vorübergehend ändern</div>
         <div class="ctl-row">${stepper("ov", c.temp)}
-        <button class="btn primary" data-a="overlay">Anwenden</button></div>
-        <div class="chips small-chips" data-dauer>${dauern.map(x => `<button type="button" class="chip ${x.wert === c.dauer ? "active" : ""}" data-d="${x.wert == null ? "" : x.wert}">${esc(x.label)}</button>`).join("")}</div></div>`;
+        <button class="btn akzent" data-a="overlay">Anwenden</button></div>
+        <div class="chips small-chips" data-dauer>${dauern.map(x => `<button type="button" class="chip ${x.wert === c.dauer ? "active" : ""}" aria-pressed="${x.wert === c.dauer}" data-d="${x.wert == null ? "" : x.wert}">${esc(x.label)}</button>`).join("")}</div></div>`;
   }
 
   const NICHT_UEBERNOMMEN = "Das Thermostat hat den Sollwert nicht übernommen.";
@@ -575,7 +576,7 @@
     if (r.modus === "plan") teil = overlayBlock(c);
     else if (r.modus === "hand") {
       teil = `<div class="ctl-block ${c.fokus === "overlay" ? "hl" : ""}"><div class="lbl">Handwert</div>
-        <div class="ctl-row">${stepper("hand", c.hand)}<button class="btn primary" data-a="temperatur">Übernehmen</button></div></div>`;
+        <div class="ctl-row">${stepper("hand", c.hand)}<button class="btn akzent" data-a="temperatur">Übernehmen</button></div></div>`;
     } else if (r.modus === "aus") {
       teil = `<p class="small muted m0">Der Raum ist ausgeschaltet. Stellen Sie ihn auf Plan oder Hand, um wieder zu heizen.</p>`;
     }
@@ -619,7 +620,7 @@
     card.querySelectorAll("[data-dauer] .chip").forEach(b => b.addEventListener("click", () => {
       c.dauer = b.dataset.d === "" ? null : Number(b.dataset.d);
       c.geaendert = true;
-      card.querySelectorAll("[data-dauer] .chip").forEach(x => x.classList.toggle("active", x === b));
+      card.querySelectorAll("[data-dauer] .chip").forEach(x => { x.classList.toggle("active", x === b); x.setAttribute("aria-pressed", String(x === b)); });
     }));
     card.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", async () => {
       const modus = b.dataset.v;
